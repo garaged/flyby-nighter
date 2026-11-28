@@ -28,7 +28,9 @@ final class RouteSelectionStateTests: XCTestCase {
         XCTAssertEqual(state.selectedRoute.displayName, "ROUTE 2/2 — The Glass Tide")
         XCTAssertTrue(state.selectedRoute.summary.contains("Glass Shear"))
         XCTAssertNotEqual(glassConfig.routeLength, neonConfig.routeLength)
-        XCTAssertEqual(glassConfig.initialContent, .glassTide)
+        let legacyIDs = Set(GameContent.glassTide.enemies.map(\.id))
+        XCTAssertTrue(legacyIDs.isSubset(of: Set(glassConfig.initialContent.enemies.map(\.id))))
+        XCTAssertGreaterThan(glassConfig.initialContent.enemies.count, legacyIDs.count)
     }
 
     func testNeonRiftSummaryExplainsHowToSelectGlassTide() {
