@@ -11,6 +11,7 @@ public final class MacKeyboardGameView: SKView {
     }
 
     private var pressedKeyCodes = Set<UInt16>()
+    private var aimKeys = AimKeyState()
 
     public override var acceptsFirstResponder: Bool { true }
 
@@ -32,6 +33,8 @@ public final class MacKeyboardGameView: SKView {
 
     public func resetInputState() {
         pressedKeyCodes.removeAll()
+        aimKeys.reset()
+        gameScene?.setAim(.forward)
         gameScene?.setMovement(Vector2())
         gameScene?.setFiring(false)
     }
@@ -69,11 +72,17 @@ public final class MacKeyboardGameView: SKView {
             return
         }
 
+        if let direction = aimDirection(for: event.keyCode) {
+            aimKeys.press(direction)
+            gameScene?.setAim(aimKeys.direction)
+            return
+        }
         pressedKeyCodes.insert(event.keyCode)
 
         if event.keyCode == KeyCode.space {
             gameScene?.setFiring(true)
         } else if event.keyCode == KeyCode.returnKey || event.keyCode == KeyCode.keypadEnter {
+            if gameScene?.isRouteSelectionAvailable == true { resetInputState() }
             gameScene?.startOrRestartRun()
         } else {
             applyInput()
@@ -81,6 +90,11 @@ public final class MacKeyboardGameView: SKView {
     }
 
     public override func keyUp(with event: NSEvent) {
+        if let direction = aimDirection(for: event.keyCode) {
+            aimKeys.release(direction)
+            gameScene?.setAim(aimKeys.direction)
+            return
+        }
         pressedKeyCodes.remove(event.keyCode)
 
         if event.keyCode == KeyCode.space {
@@ -99,7 +113,18 @@ public final class MacKeyboardGameView: SKView {
             return
         }
 
+        if gameScene?.isRouteSelectionAvailable == true { resetInputState() }
         gameScene?.startOrRestartRun()
+    }
+
+    private func aimDirection(for code: UInt16) -> FireDirection? {
+        switch code {
+        case 34: return .up // I
+        case 38: return .backward // J
+        case 40: return .down // K
+        case 37: return .forward // L
+        default: return nil
+        }
     }
 
     private func selectRoute(_ routeID: RouteID) -> Bool {
