@@ -21,6 +21,7 @@ public final class FlybyNighterScene: SKScene {
     private let highScoreStore = UserDefaultsHighScoreStore(scoringVersion: "m9")
     private let audioPlayer = PlaceholderAudioPlayer()
     private let routeBackdropNode = RouteBackdropNode()
+    private let playfieldLayer = SKNode()
     private let worldLayer = SKNode()
     private let feedbackLayer = SKNode()
     private let obstacleLayer = SKNode()
@@ -219,7 +220,7 @@ public final class FlybyNighterScene: SKScene {
     }
 
     private func touchPoint(_ touch: UITouch) -> Vector2 {
-        let point = touch.location(in: self)
+        let point = touch.location(in: playfieldLayer)
         return Vector2(x: Double(point.x), y: Double(point.y))
     }
     #endif
@@ -249,7 +250,8 @@ public final class FlybyNighterScene: SKScene {
         guard children.isEmpty else { return }
 
         addChild(routeBackdropNode)
-        addChild(worldLayer)
+        addChild(playfieldLayer)
+        playfieldLayer.addChild(worldLayer)
         worldLayer.addChild(obstacleLayer)
         worldLayer.addChild(giftLayer)
         worldLayer.addChild(enemyLayer)
@@ -315,6 +317,15 @@ public final class FlybyNighterScene: SKScene {
     private func layoutScene() {
         guard !children.isEmpty else { return }
 
+        // Fit the entire logical corridor below the HUD, without distorting hit geometry.
+        let fieldWidth: CGFloat = 400
+        let fieldHeight: CGFloat = 600
+        let availableHeight = max(1, size.height - 60)
+        let fieldScale = max(0.001, min(size.width / fieldWidth, availableHeight / fieldHeight))
+        playfieldLayer.setScale(fieldScale)
+        playfieldLayer.position = CGPoint(x: (size.width - fieldWidth * fieldScale) / 2,
+                                          y: (availableHeight - fieldHeight * fieldScale) / 2)
+
         let left: CGFloat = 16
         let top = size.height - 16
         let progressX = min(max(246, size.width * 0.42), max(16, size.width - 230))
@@ -363,7 +374,8 @@ public final class FlybyNighterScene: SKScene {
         switch cue {
         case .playerShot:
             showPulse(
-                at: CGPoint(x: playerNode.position.x + 22, y: playerNode.position.y),
+                at: CGPoint(x: CGFloat(game.state.player.position.x + input.aim.vector.x * 24),
+                            y: CGFloat(game.state.player.position.y + input.aim.vector.y * 24)),
                 color: .yellow,
                 radius: 5,
                 duration: 0.08
@@ -410,7 +422,8 @@ public final class FlybyNighterScene: SKScene {
     ) {
         trimFeedbackNodes()
         let node = SKShapeNode(circleOfRadius: radius)
-        node.position = position
+        node.position = convert(position, from: worldLayer)
+        node.setScale(playfieldLayer.xScale)
         node.fillColor = .clear
         node.strokeColor = color
         node.lineWidth = 2
@@ -418,7 +431,7 @@ public final class FlybyNighterScene: SKScene {
         node.run(
             .sequence([
                 .group([
-                    .scale(to: 1.8, duration: duration),
+                    .scale(by: 1.8, duration: duration),
                     .fadeOut(withDuration: duration)
                 ]),
                 .removeFromParent()
@@ -565,6 +578,19 @@ public final class FlybyNighterScene: SKScene {
             node.strokeColor = .white
             node.lineWidth = 1
             node.position = Self.cgPoint(enemy.position)
+            if enemy.isTelegraphing {
+                let ring = SKShapeNode(circleOfRadius: CGFloat(enemy.collisionRadius + 7))
+                ring.strokeColor = .yellow
+                ring.fillColor = .clear
+                ring.lineWidth = 3
+                let warning = SKLabelNode(fontNamed: "Menlo-Bold")
+                warning.text = "!"
+                warning.fontSize = 17
+                warning.fontColor = .white
+                warning.position = CGPoint(x: 0, y: CGFloat(enemy.collisionRadius + 12))
+                node.addChild(ring)
+                node.addChild(warning)
+            }
             enemyLayer.addChild(node)
         }
     }
@@ -606,7 +632,15 @@ public final class FlybyNighterScene: SKScene {
                 node.fillColor = obstacle.isDangerous(elapsedTime: game.state.elapsedTime) ? .red : .clear
                 node.strokeColor = shearIDs.contains(obstacle.id) ? .yellow : .cyan
             }
-            node.lineWidth = shearIDs.contains(obstacle.id) ? 3 : 2
+            let warning = obstacle.isWarning(elapsedTime: game.state.elapsedTime)
+            node.lineWidth = warning ? 5 : (shearIDs.contains(obstacle.id) ? 3 : 2)
+            if warning {
+                let cue = SKLabelNode(fontNamed: "Menlo-Bold")
+                cue.text = "!"
+                cue.fontSize = 18
+                cue.fontColor = .white
+                node.addChild(cue)
+            }
             node.position = Self.cgPoint(obstacle.position)
             obstacleLayer.addChild(node)
         }
