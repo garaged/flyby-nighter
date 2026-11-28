@@ -1,12 +1,12 @@
 # Spec Driven Development
 
-Flyby Nighter is developed spec-first. Specs are the contract between design, implementation, tests, and AI-assisted coding.
+Flyby Nighter is developed intent-first, spec-first and test-first. The [engineering contract](engineering-contract.md) defines mandatory quality gates and the [roadmap](roadmap.md) defines the M9–M16 direction. Specs are the contract between design, implementation, tests, and AI-assisted coding.
 
 ## Workflow
 
 1. Capture the desired player experience.
 2. Convert it into a small milestone spec with explicit non-goals.
-3. Define acceptance criteria that can be manually tested first and automated later.
+3. Define numbered acceptance criteria and risk-based automated/manual evidence before implementation.
 4. Implement only the accepted milestone.
 5. Validate through build, tests, and a playable smoke path.
 6. Mark the spec implemented only after validation is documented.
@@ -15,7 +15,8 @@ Flyby Nighter is developed spec-first. Specs are the contract between design, im
 
 - **Proposed**: candidate spec; useful for discussion but not ready for implementation.
 - **Accepted**: approved scope; implementation may start.
-- **Implemented**: shipped in code and validated.
+- **Validation Pending**: implementation exists, but required evidence is not yet complete.
+- **Implemented**: implemented in code and validated.
 - **Deferred**: intentionally postponed.
 - **Rejected**: not part of the product direction.
 

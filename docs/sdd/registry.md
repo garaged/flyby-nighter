@@ -37,6 +37,10 @@
 | SPEC-0035 | Release bundle manifest | Implemented | M8 | Manifest fields, local bundle shape, generated files, and distribution boundary validated. |
 | SPEC-0036 | Tester feedback workflow | Implemented | M8 | Feedback template, triage categories, privacy guidance, and handoff bundle workflow validated. |
 
+## Next-cycle planning
+
+The [M9–M16 roadmap](roadmap.md) records accepted product direction; the [player experience](player-experience.md) is the primary product discussion artifact. The [M9 plan](milestones/M9-advanced-gameplay.md) reserves SPEC-0037 through SPEC-0041 as Proposed planning slots, not accepted detailed specifications. Add each actual spec here when authored. Existing M0/M1 status discrepancies remain pending evidence reconciliation in M9.
+
 ## Implementation rule
 
 No gameplay code should start until the relevant milestone specs are accepted or explicitly narrowed for a spike.
