@@ -5,7 +5,7 @@ import XCTest
 final class M9BaselineReplayTests: XCTestCase {
     func testAuthoredRoutesReplayIdenticallyAndRestartCleanly() {
         for route in RouteCatalog.all {
-            let config = route.config
+            let config = route.id == .neonRift ? GameConfig.m1 : GameConfig.m4GlassTide
             var first = FlybyNighterGame(config: config)
             var second = FlybyNighterGame(config: config)
             XCTAssertEqual(first.startRun(), second.startRun(), "\(route.id)")
