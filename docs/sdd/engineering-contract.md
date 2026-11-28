@@ -4,7 +4,7 @@ Status: Accepted engineering direction for the next cycle; effective when this p
 
 ## IDD — Intent Driven Development
 
-Start every milestone with player outcome, rationale, observable success, constraints and non-goals. Every requirement must trace to an intent; every code change must trace to a requirement or a documented defect. Prefer the simplest solution that achieves the outcome. If the implementation contradicts intent, revise the design rather than gaming acceptance tests. Record assumptions, alternatives and reasons in the PR. Escalate material changes in gameplay semantics, scope, privacy, cost, licensing or release decisions; resolve reversible technical choices autonomously.
+Start every milestone with player outcome, rationale, observable success, constraints and non-goals. The owner-approved modern-arcade, fun-first intent governs tradeoffs: use technical excellence to improve responsiveness, visual appeal, usability and enjoyment rather than maximizing feature count or complexity. Assess enjoyment qualitatively through actual playtesting; do not manufacture quantitative evidence of fun. Every requirement must trace to an intent; every code change must trace to a requirement or a documented defect. Prefer the simplest solution that achieves the outcome. If the implementation contradicts intent, revise the design rather than gaming acceptance tests. Record assumptions, alternatives and reasons in the PR. Escalate material changes in gameplay semantics, scope, privacy, cost, licensing or release decisions; resolve reversible technical choices autonomously.
 
 ## SDD — Spec Driven Development
 
