@@ -66,9 +66,11 @@ public final class MacKeyboardGameView: SKView {
             return
         }
         if event.keyCode == KeyCode.leftArrow, gameScene?.selectPreviousRoute() == true {
+            resetInputState()
             return
         }
         if event.keyCode == KeyCode.rightArrow, gameScene?.selectNextRoute() == true {
+            resetInputState()
             return
         }
 
@@ -110,6 +112,7 @@ public final class MacKeyboardGameView: SKView {
         let location = convert(event.locationInWindow, from: nil)
         let normalizedX = bounds.width > 0 ? location.x / bounds.width : 0.5
         if gameScene?.handleRouteSelectionPointer(normalizedX: normalizedX) == true {
+            resetInputState()
             return
         }
 
@@ -132,6 +135,7 @@ public final class MacKeyboardGameView: SKView {
         guard gameScene.selectedRouteID != routeID else { return true }
 
         _ = gameScene.selectNextRoute()
+        resetInputState()
         return gameScene.selectedRouteID == routeID
     }
 
