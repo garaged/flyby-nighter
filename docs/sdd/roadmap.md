@@ -42,3 +42,7 @@ Use [engineering contract](engineering-contract.md) for IDD/SDD/TDD and quality 
 ## Roadmap governance
 
 Before each milestone, review current main, existing tests and prior decisions; specify player intent, measurable requirements, non-goals, dependencies, risks, test plan and acceptance evidence. Replan remaining milestones when feedback materially changes priorities. Record scope decisions and tradeoffs in the PR and appropriate spec/ADR. Do not claim planned features are implemented. No implementation begins until the owner requests it and the relevant detailed scope is accepted.
+
+## Experience narrative
+
+[Player experience narrative](player-experience.md) is the primary artifact for product discussion. Each milestone proposal must show the changes to the player journey before detailed technical scope is accepted. Trace accepted specs to experience IDs and use journey-based manual acceptance alongside automated evidence.
