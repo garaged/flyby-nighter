@@ -57,12 +57,14 @@ final class FlybyNighterAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
 
     private func pauseGameplay() {
         gameView?.resetInputState()
+        gameView?.gameScene?.setLifecyclePaused(true)
         gameView?.isPaused = true
     }
 
     private func resumeGameplay() {
         guard let gameView else { return }
         gameView.resetInputState()
+        gameView.gameScene?.setLifecyclePaused(false)
         gameView.isPaused = false
         gameView.requestKeyboardFocus()
     }
