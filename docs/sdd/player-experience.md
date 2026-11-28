@@ -2,6 +2,16 @@
 
 Status: Proposed creative treatment within the accepted M9–M16 roadmap. The owner reviews the experience, fiction and player-facing choices; technical design and implementation are delegated within accepted scope.
 
+## Accepted product north star — modern arcade, fun first
+
+Owner direction (2026-11-28): Flyby Nighter is an arcade game that takes advantage of modern technology. It should have great visuals and a great user experience, be attractive to the player, and above all be fun. This is the governing product intent, not an optional polish task.
+
+Preserve arcade immediacy: quick entry, responsive controls, readable action, meaningful skill, satisfying feedback and fast retries. Use modern technology to improve these qualities: original high-quality visuals, fluid presentation, expressive sound, adaptive touch/controller input, accessibility, reliable local progress and smooth performance. Do not add complexity simply because technology permits it.
+
+When tradeoffs arise, prefer an enjoyable, clear and satisfying game over feature count, graphical spectacle that obscures danger, elaborate progression, or engineering novelty. Modern does not mean abandoning the arcade identity. A mechanic earns its place by improving player decisions, excitement, mastery or the desire to play again.
+
+For each milestone, playtest the actual experience: what felt satisfying, what was confusing or tedious, whether failure felt fair, whether presentation supported play and whether the player wanted another run. Use concrete observations and voluntary replay as signals, not proof of universal enjoyment or invented metrics. Simplify, rebalance or remove features that do not serve this intent, subject to accepted scope and material product decisions. Technical correctness is necessary, not sufficient.
+
 ## The promise
 
 You are a night-run pilot threading a small craft through hostile neon corridors. You survive by reading the environment, choosing when and where to fire, and making quick decisions about unstable power gifts. A run lasts roughly one or two minutes. Failure should make you want to try again immediately, not feel punished by menus or grinding.
