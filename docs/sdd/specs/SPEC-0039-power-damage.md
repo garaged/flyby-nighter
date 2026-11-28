@@ -1,6 +1,6 @@
 # SPEC-0039 — Power interactions and damage
 
-Status: Proposed
+Status: Accepted — owner approved full M9 proposal
 Milestone: M9
 Intent: EXP-02, EXP-03. Power gifts create clear tactical choices, damage is fair and recoverable.
 
