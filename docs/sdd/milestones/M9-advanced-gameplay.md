@@ -46,3 +46,7 @@ Inspect simulation state, timing, collision, route definitions, input adapters, 
 ## Risks
 
 Input complexity may hurt touch usability; prototype only within approved scope and choose the simplest workable mapping. Increased entities may harm frame pacing; measure before/after. New scoring may invalidate historic high scores; decide compatibility before coding. More mechanics can reduce readability; prioritize telegraphs and remove unnecessary complexity.
+
+## Product review format
+
+Use [the player experience narrative](../player-experience.md), especially EXP-01 through EXP-04. Present a concrete start-to-retry example run with player-facing alternatives and recommended choices. Translate accepted experience into detailed specifications; handle architecture and implementation without requiring routine technical approval.
