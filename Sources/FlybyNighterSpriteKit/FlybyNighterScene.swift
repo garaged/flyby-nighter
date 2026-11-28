@@ -7,7 +7,6 @@ import FlybyNighterCore
 public final class FlybyNighterScene: SKScene {
     private var routeSelection = RouteSelectionState()
     private var game = FlybyNighterGame(config: RouteCatalog.definition(for: .neonRift).config)
-    private var scoreLedger = ScoreLedger()
     private var input = GameInput()
     private var stepDriver = FixedStepDriver()
     #if os(iOS) || os(tvOS)
@@ -19,7 +18,7 @@ public final class FlybyNighterScene: SKScene {
     private var didSetNewBest = false
 
     private let playtestGuide = PlaytestGuide.current
-    private let highScoreStore = UserDefaultsHighScoreStore()
+    private let highScoreStore = UserDefaultsHighScoreStore(scoringVersion: "m9")
     private let audioPlayer = PlaceholderAudioPlayer()
     private let routeBackdropNode = RouteBackdropNode()
     private let worldLayer = SKNode()
@@ -172,7 +171,6 @@ public final class FlybyNighterScene: SKScene {
         switch game.state.runState {
         case .title, .completed, .failed:
             clearGameplayInput()
-            scoreLedger.reset()
             didSetNewBest = false
             let events = game.restartRun()
             handleGameEvents(events)
@@ -237,7 +235,6 @@ public final class FlybyNighterScene: SKScene {
 
     private func resetForSelectedRoute() {
         game = FlybyNighterGame(config: routeSelection.selectedRoute.config)
-        scoreLedger.reset()
         didSetNewBest = false
         clearGameplayInput()
         playerFlashRemaining = 0
@@ -343,7 +340,6 @@ public final class FlybyNighterScene: SKScene {
 
     private func handleGameEvents(_ events: [GameEvent]) {
         for event in events {
-            scoreLedger.record(event)
 
             switch event {
             case .routeCompleted(let score), .runFailed(let score):
@@ -474,7 +470,7 @@ public final class FlybyNighterScene: SKScene {
     private func renderHUD() {
         hudLabel.text = "HP \(game.state.player.hp)/\(game.config.maxHP)   Score \(game.state.score)   Best \(selectedRouteBestScore)"
         hudLabel.setScale(hudPulseRemaining > 0 ? 1.08 : 1.0)
-        powerLabel.text = powerDisplayText
+        powerLabel.text = powerDisplayText + (game.state.streakCount > 1 ? "  •  Streak \(game.state.streakCount)" : "")
 
         let progress = routeProgressFraction
         let progressWidth = max(2, 220 * CGFloat(progress))
@@ -525,17 +521,11 @@ public final class FlybyNighterScene: SKScene {
         return min(max(game.state.routeProgress / game.config.routeLength, 0), 1)
     }
 
-    private var scoreBreakdown: ScoreBreakdown {
-        scoreLedger.breakdown(
-            completed: game.state.runState == .completed,
-            remainingHP: game.state.player.hp,
-            config: game.config
-        )
-    }
+    private var scoreBreakdown: ScoreBreakdown { game.state.scoreBreakdown }
 
     private var scoreBreakdownText: String {
         let breakdown = scoreBreakdown
-        return "Enemies \(breakdown.enemyPoints)  •  Gifts \(breakdown.giftPoints)  •  Clear \(breakdown.completionBonus)  •  HP \(breakdown.remainingHPBonus)"
+        return "Enemies \(breakdown.enemyPoints)  •  Streak \(breakdown.streakBonus)\nGifts \(breakdown.giftPoints)  •  Clear \(breakdown.completionBonus)  •  HP \(breakdown.remainingHPBonus)"
     }
 
     private var bestMarker: String {
@@ -548,7 +538,8 @@ public final class FlybyNighterScene: SKScene {
 
     private var titleGuideText: String {
         let guideSummary = playtestGuide.titleScreenSummary(for: routeSelection.selectedRoute)
-        return "\(guideSummary)\nBest: \(selectedRouteBestScore)"
+        let legacy = highScoreStore.legacyBestScore(for: selectedRouteID)
+        return "\(guideSummary)\nBest: \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "")
     }
 
     private var titleInstructionText: String {
