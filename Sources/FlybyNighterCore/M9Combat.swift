@@ -72,3 +72,36 @@ public struct FixedStepDriver: Equatable, Sendable {
         return events
     }
 }
+
+public extension Vector2 {
+    /// Swept circle test in relative coordinates, including a stationary target.
+    static func sweptCircleHit(from start: Vector2, to end: Vector2,
+                               targetFrom targetStart: Vector2, targetTo targetEnd: Vector2,
+                               radius: Double) -> Bool {
+        let a = Vector2(x: start.x - targetStart.x, y: start.y - targetStart.y)
+        let b = Vector2(x: end.x - targetEnd.x, y: end.y - targetEnd.y)
+        let dx = b.x - a.x
+        let dy = b.y - a.y
+        let lengthSquared = dx * dx + dy * dy
+        let t = lengthSquared > 0 ? min(1, max(0, -(a.x * dx + a.y * dy) / lengthSquared)) : 0
+        let closest = Vector2(x: a.x + dx * t, y: a.y + dy * t)
+        return closest.distanceSquared(to: Vector2()) <= radius * radius
+    }
+}
+
+public extension EnemyState {
+    /// Attack cues are derived from the same timers that drive simulation.
+    var isTelegraphing: Bool {
+        guard isActive, !isRemoved else { return false }
+        if kind == .needler { return approachWarningRemaining > 0 }
+        return fireInterval != nil && fireCooldownRemaining > 0 && fireCooldownRemaining <= 0.55
+    }
+}
+
+public extension ObstacleState {
+    func isWarning(elapsedTime: TimeInterval) -> Bool {
+        guard kind == .pulseGate, pulsePeriod > 0, !isDangerous(elapsedTime: elapsedTime) else { return false }
+        let phase = (elapsedTime + pulsePhaseOffset).truncatingRemainder(dividingBy: pulsePeriod)
+        return pulsePeriod - phase <= 0.35
+    }
+}
