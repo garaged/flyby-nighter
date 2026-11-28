@@ -1,6 +1,6 @@
 # SPEC-0040 — Scoring, streaks and difficulty
 
-Status: Proposed
+Status: Accepted — owner approved full M9 proposal
 Milestone: M9
 Intent: EXP-04, EXP-02. Reward successful decisions without punishing survival or rewarding empty time.
 
