@@ -37,10 +37,10 @@ public struct PlaytestGuide: Equatable, Sendable {
         controls: [
             "Start/replay: center tap/click or Return.",
             "Move: WASD/arrows on macOS, drag on touch.",
-            "Fire: Space on macOS, hold to fire on touch."
+            "Fire: Space on macOS, hold to fire on touch. Aim: I/J/K/L or second-finger drag."
         ],
         scoring: [
-            "Score: enemies + gifts + clear bonus + remaining HP.",
+            "Score: enemies + streaks + gifts + clear bonus + remaining HP.",
             "Glass Tide includes the yellow Glass Shear gate pattern."
         ],
         bestScores: "Best score is saved separately per route.",
