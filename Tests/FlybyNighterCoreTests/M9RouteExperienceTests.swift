@@ -28,10 +28,14 @@ final class M9RouteExperienceTests: XCTestCase {
             let limit = Int(ceil(c.routeLength / c.routeSpeed / tick)) + 120
             var witness: [GameInput]?
             var expected: GameState?
-            for strategy in 0..<40 {
+            var bestProgress = 0.0
+            var bestTrace: [String] = []
+            for strategy in 0..<46 {
                 var game = FlybyNighterGame(config: c)
                 _ = game.startRun()
                 var inputs: [GameInput] = []
+                var damageTrace: [String] = []
+                var heldInput = GameInput(isFiring: true)
                 for step in 0..<limit {
                     let elapsed = Double(step) * tick
                     let period = 2.5 + Double(strategy % 8) * 0.45
@@ -57,11 +61,25 @@ final class M9RouteExperienceTests: XCTestCase {
                     let targetX = c.playableBounds.minX + Double(strategy % 4) * 24
                     let movement = Vector2(x: (targetX - game.state.player.position.x) / 25,
                                            y: (targetY - game.state.player.position.y) / 25)
-                    let input = GameInput(movement: movement, isFiring: true)
+                    // A reactive pilot can avoid imminent hazards instead of crossing
+                    // the corridor on a timer. Still uses only legal movement and fire.
+                    if strategy >= 40 && step % 12 == 0 {
+                        heldInput = reactiveInput(game: game, preference: strategy - 40, tick: tick)
+                    }
+                    let input = strategy >= 40 ? heldInput : GameInput(movement: movement, isFiring: true)
                     inputs.append(input)
-                    _ = game.update(deltaTime: tick, input: input)
+                    let events = game.update(deltaTime: tick, input: input)
+                    for event in events {
+                        if case .playerDamaged(let hp) = event {
+                            damageTrace.append("progress=\(Int(game.state.routeProgress)), hp=\(hp), position=\(game.state.player.position)")
+                        }
+                    }
                     XCTAssertEqual(game.state.score, game.state.scoreBreakdown.total)
                     if game.state.runState != .playing { break }
+                }
+                if game.state.routeProgress > bestProgress {
+                    bestProgress = game.state.routeProgress
+                    bestTrace = damageTrace
                 }
                 if game.state.runState == .completed {
                     witness = inputs
@@ -69,7 +87,7 @@ final class M9RouteExperienceTests: XCTestCase {
                     break
                 }
             }
-            let inputs = try XCTUnwrap(witness, "No completion witness for \(route.id); inspect and tune encounters")
+            let inputs = try XCTUnwrap(witness, "No completion witness for \(route.id); best progress \(bestProgress); damage trace \(bestTrace)")
             var replay = FlybyNighterGame(config: c)
             _ = replay.startRun()
             for input in inputs { _ = replay.update(deltaTime: tick, input: input) }
@@ -80,5 +98,59 @@ final class M9RouteExperienceTests: XCTestCase {
             _ = replay.restartRun()
             XCTAssertEqual(replay.state, GameState.freshRun(config: c))
         }
+    }
+    /// Receding-horizon simulation uses the real core, not duplicate collision rules.
+    /// Choose a legal control for the next 0.2 seconds, look ahead 0.6 seconds,
+    /// and prefer no damage, then clearance and useful firing positions.
+    private func reactiveInput(game: FlybyNighterGame, preference: Int, tick: Double) -> GameInput {
+        let state = game.state
+        let bounds = game.config.playableBounds
+        let preferredY = preference % 2 == 0 ? bounds.minY + 30 : bounds.maxY - 30
+        let preferredX = bounds.minX + Double(preference / 2) * 70
+        let candidates: [Vector2] = [
+            Vector2(), Vector2(x: 1), Vector2(x: -1), Vector2(y: 1), Vector2(y: -1),
+            Vector2(x: 1, y: 1), Vector2(x: 1, y: -1),
+            Vector2(x: -1, y: 1), Vector2(x: -1, y: -1)
+        ]
+        var best = GameInput(isFiring: true)
+        var bestValue = -Double.infinity
+        for movement in candidates {
+            let input = GameInput(movement: movement, isFiring: true)
+            var probe = game
+            var minimumClearance = 140.0
+            for _ in 0..<36 {
+                _ = probe.update(deltaTime: tick, input: input)
+                let p = probe.state.player.position
+                for bullet in probe.state.projectiles where bullet.owner == .enemy {
+                    minimumClearance = min(minimumClearance,
+                        sqrt(p.distanceSquared(to: bullet.position)) - bullet.collisionRadius)
+                }
+                for enemy in probe.state.enemies where enemy.isActive && !enemy.isRemoved {
+                    minimumClearance = min(minimumClearance,
+                        sqrt(p.distanceSquared(to: enemy.position)) - enemy.collisionRadius)
+                }
+                for obstacle in probe.state.obstacles where obstacle.isActive {
+                    // Clearance to the rectangle, not just its center.
+                    let dx = max(0, abs(p.x - obstacle.position.x) - obstacle.collisionBox.halfWidth)
+                    let dy = max(0, abs(p.y - obstacle.position.y) - obstacle.collisionBox.halfHeight)
+                    if obstacle.isDangerous(elapsedTime: probe.state.elapsedTime) {
+                        minimumClearance = min(minimumClearance, sqrt(dx * dx + dy * dy))
+                    }
+                }
+                if probe.state.runState != .playing { break }
+            }
+            let p = probe.state.player.position
+            let health = Double(probe.state.player.hp) * 10000
+            let shield = Double(probe.state.player.shieldCharges) * 1500
+            let survival = probe.state.runState == .failed ? -100000.0 : 0
+            let scoreGain = Double(probe.state.score - state.score) * 0.08
+            let positionCost = abs(p.x - preferredX) * 0.035 + abs(p.y - preferredY) * 0.025
+            let value = health + shield + survival + minimumClearance + scoreGain - positionCost
+            if value > bestValue {
+                bestValue = value
+                best = input
+            }
+        }
+        return best
     }
 }
