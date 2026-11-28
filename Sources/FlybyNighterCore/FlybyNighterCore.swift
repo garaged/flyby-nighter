@@ -212,6 +212,7 @@ public struct GiftState: Equatable, Identifiable, Sendable {
     public var collisionRadius: Double
     public var isActive: Bool
     public var isCollected: Bool
+    public var isExpired: Bool
 
     public init(
         id: Int,
@@ -220,7 +221,8 @@ public struct GiftState: Equatable, Identifiable, Sendable {
         position: Vector2,
         collisionRadius: Double = 16,
         isActive: Bool = false,
-        isCollected: Bool = false
+        isCollected: Bool = false,
+        isExpired: Bool = false
     ) {
         self.id = id
         self.kind = kind
@@ -229,6 +231,7 @@ public struct GiftState: Equatable, Identifiable, Sendable {
         self.collisionRadius = collisionRadius
         self.isActive = isActive
         self.isCollected = isCollected
+        self.isExpired = isExpired
     }
 }
 
@@ -240,6 +243,7 @@ public struct ObstacleState: Equatable, Identifiable, Sendable {
     public var velocity: Vector2
     public var collisionBox: CollisionBox
     public var isActive: Bool
+    public var isExpired: Bool
     public var pulsePeriod: TimeInterval
     public var pulseDangerDuration: TimeInterval
     public var pulsePhaseOffset: TimeInterval
@@ -254,7 +258,8 @@ public struct ObstacleState: Equatable, Identifiable, Sendable {
         isActive: Bool = false,
         pulsePeriod: TimeInterval = 2.0,
         pulseDangerDuration: TimeInterval = 1.0,
-        pulsePhaseOffset: TimeInterval = 0
+        pulsePhaseOffset: TimeInterval = 0,
+        isExpired: Bool = false
     ) {
         self.id = id
         self.kind = kind
@@ -266,6 +271,7 @@ public struct ObstacleState: Equatable, Identifiable, Sendable {
         self.pulsePeriod = pulsePeriod
         self.pulseDangerDuration = pulseDangerDuration
         self.pulsePhaseOffset = pulsePhaseOffset
+        self.isExpired = isExpired
     }
 
     public func isDangerous(elapsedTime: TimeInterval) -> Bool {
@@ -704,14 +710,14 @@ public struct FlybyNighterGame: Equatable, Sendable {
             }
         }
 
-        for index in state.gifts.indices where !state.gifts[index].isActive && !state.gifts[index].isCollected {
+        for index in state.gifts.indices where !state.gifts[index].isActive && !state.gifts[index].isCollected && !state.gifts[index].isExpired {
             if state.routeProgress >= state.gifts[index].spawnProgress {
                 state.gifts[index].isActive = true
                 events.append(.giftSpawned(state.gifts[index].kind))
             }
         }
 
-        for index in state.obstacles.indices where !state.obstacles[index].isActive {
+        for index in state.obstacles.indices where !state.obstacles[index].isActive && !state.obstacles[index].isExpired {
             if state.routeProgress >= state.obstacles[index].spawnProgress {
                 state.obstacles[index].isActive = true
                 events.append(.obstacleSpawned(state.obstacles[index].kind))
@@ -731,7 +737,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
             state.enemies[index].position.y += state.enemies[index].velocity.y * deltaTime
         }
 
-        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected {
+        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected && !state.gifts[index].isExpired {
             state.gifts[index].position.x -= config.routeSpeed * deltaTime
         }
 
@@ -746,9 +752,22 @@ public struct FlybyNighterGame: Equatable, Sendable {
                 state.enemies[index].isRemoved = true
             }
         }
-        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected {
+        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected && !state.gifts[index].isExpired {
             if state.gifts[index].position.x < minimumX {
-                state.gifts[index].isCollected = true
+                if config.encounterStarts.isEmpty {
+                    state.gifts[index].isCollected = true
+                } else {
+                    state.gifts[index].isExpired = true
+                    state.gifts[index].isActive = false
+                }
+            }
+        }
+        if !config.encounterStarts.isEmpty {
+            for index in state.obstacles.indices where state.obstacles[index].isActive {
+                if state.obstacles[index].position.x + state.obstacles[index].collisionBox.halfWidth < 0 {
+                    state.obstacles[index].isActive = false
+                    state.obstacles[index].isExpired = true
+                }
             }
         }
     }
@@ -761,7 +780,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
                 let position = state.enemies[index].position
                 guard position.x >= 0, position.x <= 400, position.y >= 0, position.y <= 600 else { continue }
             }
-            guard let fireInterval = state.enemies[index].fireInterval else { continue }
+            guard let fireInterval = state.enemies[index].fireInterval, fireInterval > 0 else { continue }
             state.enemies[index].fireCooldownRemaining -= deltaTime
             guard state.enemies[index].fireCooldownRemaining <= 0 else { continue }
 
@@ -949,7 +968,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
     private mutating func resolveGiftPickups() -> [GameEvent] {
         var events: [GameEvent] = []
 
-        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected {
+        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected && !state.gifts[index].isExpired {
             let hitPlayer = state.gifts[index].position.distanceSquared(to: state.player.position) <= pow(state.gifts[index].collisionRadius + config.playerCollisionRadius, 2)
             guard hitPlayer else { continue }
             state.gifts[index].isCollected = true
