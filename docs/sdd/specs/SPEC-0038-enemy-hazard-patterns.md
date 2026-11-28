@@ -1,6 +1,6 @@
 # SPEC-0038 — Enemy patterns and environmental interactions
 
-Status: Proposed
+Status: Accepted — owner approved full M9 proposal
 Milestone: M9
 Intent: EXP-02, EXP-03. Recognize danger, choose a response and learn from mistakes.
 
