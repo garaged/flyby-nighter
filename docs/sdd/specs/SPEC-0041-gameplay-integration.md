@@ -1,6 +1,6 @@
 # SPEC-0041 — Gameplay integration and acceptance
 
-Status: Proposed
+Status: Accepted — owner approved full M9 proposal
 Milestone: M9
 Intent: EXP-01–04, EXP-07; prove the actual game experience, not merely individual algorithms.
 
