@@ -9,6 +9,10 @@ public final class FlybyNighterScene: SKScene {
     private var game = FlybyNighterGame(config: RouteCatalog.definition(for: .neonRift).config)
     private var scoreLedger = ScoreLedger()
     private var input = GameInput()
+    private var stepDriver = FixedStepDriver()
+    #if os(iOS) || os(tvOS)
+    private var touchInput = TouchCombatInput<ObjectIdentifier>()
+    #endif
     private var lastUpdateTime: TimeInterval?
     private var playerFlashRemaining: TimeInterval = 0
     private var hudPulseRemaining: TimeInterval = 0
@@ -66,6 +70,9 @@ public final class FlybyNighterScene: SKScene {
 
     public override func didMove(to view: SKView) {
         super.didMove(to: view)
+        #if os(iOS)
+        view.isMultipleTouchEnabled = true
+        #endif
         configureSceneGraphIfNeeded()
         layoutScene()
         render()
@@ -78,12 +85,15 @@ public final class FlybyNighterScene: SKScene {
     }
 
     public override func update(_ currentTime: TimeInterval) {
-        let deltaTime = lastUpdateTime.map { currentTime - $0 } ?? 0
+        let deltaTime = max(0, min(FixedStepDriver.maximumFrame, lastUpdateTime.map { currentTime - $0 } ?? 0))
         lastUpdateTime = currentTime
 
         let previousHP = game.state.player.hp
         let previousScore = game.state.score
-        let events = game.update(deltaTime: deltaTime, input: input)
+        #if os(iOS) || os(tvOS)
+        input = touchInput.sample(player: game.state.player.position)
+        #endif
+        let events = stepDriver.advance(game: &game, frameDelta: deltaTime, input: input)
         handleGameEvents(events)
 
         if game.state.player.hp < previousHP {
@@ -107,13 +117,25 @@ public final class FlybyNighterScene: SKScene {
         input.isFiring = isFiring
     }
 
+    public func setAim(_ aim: FireDirection) {
+        input.aim = aim
+    }
+
+    private func clearGameplayInput() {
+        input = GameInput()
+        stepDriver.reset()
+        lastUpdateTime = nil
+        #if os(iOS) || os(tvOS)
+        touchInput.reset()
+        #endif
+    }
+
     public func setAudioEnabled(_ enabled: Bool) {
         audioPlayer.isEnabled = enabled
     }
 
     public func setLifecyclePaused(_ paused: Bool) {
-        input = GameInput()
-        lastUpdateTime = nil
+        clearGameplayInput()
         isPaused = paused
     }
 
@@ -149,6 +171,7 @@ public final class FlybyNighterScene: SKScene {
     public func startOrRestartRun() {
         switch game.state.runState {
         case .title, .completed, .failed:
+            clearGameplayInput()
             scoreLedger.reset()
             didSetNewBest = false
             let events = game.restartRun()
@@ -164,49 +187,42 @@ public final class FlybyNighterScene: SKScene {
 
     #if os(iOS) || os(tvOS)
     public override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first else { return }
-
+        let ordered = touches.sorted {
+            let a = $0.location(in: self)
+            let b = $1.location(in: self)
+            return a.x == b.x ? a.y < b.y : a.x < b.x
+        }
+        guard let first = ordered.first else { return }
         if game.state.runState != .playing {
-            let location = touch.location(in: self)
+            let location = first.location(in: self)
             let normalizedX = size.width > 0 ? location.x / size.width : 0.5
-            if handleRouteSelectionPointer(normalizedX: normalizedX) {
-                return
-            }
+            if handleRouteSelectionPointer(normalizedX: normalizedX) { return }
             startOrRestartRun()
         }
-
         guard game.state.runState == .playing else { return }
-        setFiring(true)
-        updateTouchMovement(touch)
+        for touch in ordered {
+            touchInput.begin(ObjectIdentifier(touch), at: touchPoint(touch))
+        }
     }
 
     public override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard game.state.runState == .playing, let touch = touches.first else { return }
-        updateTouchMovement(touch)
+        guard game.state.runState == .playing else { return }
+        for touch in touches {
+            touchInput.move(ObjectIdentifier(touch), to: touchPoint(touch))
+        }
     }
 
     public override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        setMovement(Vector2())
-        setFiring(false)
+        for touch in touches { touchInput.end(ObjectIdentifier(touch)) }
     }
 
     public override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        setMovement(Vector2())
-        setFiring(false)
+        clearGameplayInput()
     }
 
-    private func updateTouchMovement(_ touch: UITouch) {
-        let location = touch.location(in: self)
-        let playerPosition = game.state.player.position
-        let dx = Double(location.x) - playerPosition.x
-        let dy = Double(location.y) - playerPosition.y
-        let deadzone = 18.0
-        let scale = 120.0
-
-        let x = abs(dx) < deadzone ? 0 : Swift.min(Swift.max(dx / scale, -1), 1)
-        let y = abs(dy) < deadzone ? 0 : Swift.min(Swift.max(dy / scale, -1), 1)
-
-        setMovement(Vector2(x: x, y: y))
+    private func touchPoint(_ touch: UITouch) -> Vector2 {
+        let point = touch.location(in: self)
+        return Vector2(x: Double(point.x), y: Double(point.y))
     }
     #endif
 
@@ -223,8 +239,7 @@ public final class FlybyNighterScene: SKScene {
         game = FlybyNighterGame(config: routeSelection.selectedRoute.config)
         scoreLedger.reset()
         didSetNewBest = false
-        input = GameInput()
-        lastUpdateTime = nil
+        clearGameplayInput()
         playerFlashRemaining = 0
         hudPulseRemaining = 0
         feedbackLayer.removeAllChildren()
@@ -481,6 +496,8 @@ public final class FlybyNighterScene: SKScene {
         playerNode.position = Self.cgPoint(game.state.player.position)
         playerNode.fillColor = playerFlashRemaining > 0 ? .white : .cyan
         playerNode.setScale(playerFlashRemaining > 0 ? 1.15 : 1.0)
+        let axis = input.aim.vector
+        playerNode.zRotation = CGFloat(atan2(axis.y, axis.x))
     }
 
     private var powerDisplayText: String {
