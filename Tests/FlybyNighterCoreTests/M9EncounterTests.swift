@@ -112,4 +112,40 @@ final class M9EncounterTests: XCTestCase {
         XCTAssertEqual(game.state.score, 0)
         XCTAssertTrue(game.update(deltaTime: 0.1).isEmpty)
     }
+    func testMultipleProjectilesCannotAwardOneEnemyTwice() {
+        var config = emptyConfig()
+        config.initialContent = GameContent(enemies: [
+            EnemyState(id: 1, kind: .sentry, spawnProgress: 0,
+                position: Vector2(x: config.initialPlayerPosition.x + 24,
+                                  y: config.initialPlayerPosition.y),
+                velocity: Vector2(), hp: 1, collisionRadius: 12)
+        ])
+        var game = FlybyNighterGame(config: config)
+        _ = game.startRun()
+        _ = game.collectGift(.spread)
+        let events = game.update(deltaTime: 0, input: GameInput(isFiring: true))
+        XCTAssertEqual(events.filter { if case .enemyRemoved = $0 { return true }; return false }.count, 1)
+        XCTAssertEqual(game.state.scoreBreakdown.enemyPoints, config.enemyScore)
+        XCTAssertEqual(game.state.scoreBreakdown.streakBonus, 0)
+    }
+
+    func testFatalDamageOnExitWinsOverCompletionAndFreezesAwards() {
+        var config = emptyConfig()
+        config.maxHP = 1
+        config.routeLength = 1
+        config.initialContent = GameContent(obstacles: [
+            ObstacleState(id: 1, kind: .staticObstacle, spawnProgress: 0,
+                position: config.initialPlayerPosition, velocity: Vector2(),
+                collisionBox: CollisionBox(halfWidth: 20, halfHeight: 20))
+        ])
+        var game = FlybyNighterGame(config: config)
+        _ = game.startRun()
+        let events = game.update(deltaTime: 1)
+        XCTAssertEqual(game.state.runState, .failed)
+        XCTAssertTrue(events.contains(.runFailed(score: 0)))
+        XCTAssertEqual(game.state.scoreBreakdown.completionBonus, 0)
+        XCTAssertTrue(game.collectGift(.shield).isEmpty)
+        XCTAssertTrue(game.recordEnemyRemoved().isEmpty)
+        XCTAssertEqual(game.state.score, 0)
+    }
 }
