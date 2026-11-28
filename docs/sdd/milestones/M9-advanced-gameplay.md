@@ -53,4 +53,4 @@ Use [the player experience narrative](../player-experience.md), especially EXP-0
 
 ## Baseline progress
 
-Source inspection and characterization replay test added. Automated execution and physical-device measurements pending. No gameplay implementation yet.
+Source inspection, characterization and substantial production combat implementation are in the branch. See [M9 validation record](../../implementation/M9-validation.md) for the implemented slices, outstanding verification and manual matrix. Specs remain Accepted pending complete evidence.
