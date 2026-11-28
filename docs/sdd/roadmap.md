@@ -1,0 +1,44 @@
+# Development roadmap — M9–M16
+
+Status: Accepted product direction (owner approval in planning conversation, 2026-11-28). Detailed feature contracts remain Proposed until explicitly accepted. Baseline: main ad630e3b9337e2e031293c7b808724c971d1ad0e, M8, 0.8.0 first-tester. No implementation is authorized by this planning PR.
+
+## Intent and success
+
+Deliver an original, immediately readable, mobile-first arcade shooter that rewards repeated short runs, navigation and directional aggression. Preserve the 60–120 second authored-route target, fast retries, fair telegraphs, original expression and offline-first experience. Prefer player-visible improvements over infrastructure work with no demonstrated need. The goal is a polished first public release, not maximum feature count.
+
+## Milestone portfolio
+
+| Milestone | Outcome | Scope | Exit evidence |
+|---|---|---|---|
+| M9 Advanced gameplay | Combat worth mastering | XL: weapons, directional firing, enemy patterns, power interactions, environmental hazards, damage fairness, combos and difficulty curves | Deterministic combat scenarios, route regression, physical-device playtest |
+| M10 Visual redesign | Readable, original professional art | XL: ship/enemy silhouettes, layered corridors, parallax, effects, semantic color palette, HUD, menus, icon and launch art | Asset provenance, contrast/readability checks, device screenshot matrix, frame pacing |
+| M11 Content and bosses | Meaningfully distinct runs | XL: reusable authored route grammar, 6–8 total routes, 3–4 boss encounters, 8–12 enemy archetypes as target ranges | Route reachability and completion simulations, boss phase tests, human fairness review |
+| M12 Progression | Reasons to return without grind | L: arcade/endless, difficulty, performance unlocks, medals, local stats, ship variants, challenges, achievements | Persistence migration and corruption tests, score integrity, progression reachability, replay sessions |
+| M13 Mobile UX | Comfortable play on real devices | L: touch precision, occlusion, adaptive layouts, orientation, haptics, controller support, settings, reduced motion, interruptions | iPhone/iPad physical matrix, macOS regression, accessibility and input tests |
+| M14 Audio | Cohesive original sound | L: soundtrack, route themes, enemy and weapon cues, ambience, independent music/SFX volume, mixing | Asset provenance, event mapping, mute/interruption/polyphony tests, listening sessions |
+| M15 Stabilization | Release-quality reliability | L: balancing, performance, frame pacing, memory, battery, audio latency, persistence and full regression | Measured budgets on named physical devices, no unresolved release blockers, reproducible RC evidence |
+| M16 Public release | Approved 1.0.0 distribution | L: signing, TestFlight, metadata, screenshots, privacy/support, archive and submission | Signed archive, external beta acceptance, release checklist and explicit owner authorization |
+
+Dependencies: M9 establishes mechanics; M10 establishes asset grammar; M11 uses both; M12 builds on content and scoring; M13 validates the resulting experience (mobile smoke checks begin in M9); M14 uses stable event contracts; M15 verifies all; M16 distributes only after approval. Cross-cutting regressions are fixed in the milestone introducing them. Do not postpone basic mobile usability or performance until their named milestones.
+
+## Release checkpoints
+
+- M9: gameplay alpha 0.9.0.
+- M10–M11: visual/content alpha 0.10.0.
+- M12–M14: feature-complete beta 0.11.0.
+- M15: 1.0.0 release candidate.
+- M16: 1.0.0 public release, subject to owner approval.
+
+Versions are planning targets, not automatic version bumps or store commitments. Content ranges are targets, not permission to ship filler. Reduce scope before compromising fairness, originality or stability.
+
+## Scope guardrails
+
+No mandatory account, online leaderboard, telemetry, monetization or permanent power grind in the initial release. No external service, privacy change, paid dependency, signing secret, public upload or distribution without explicit authorization. Preserve the M6/M8 local-only boundary until superseded by an accepted M16 decision. Avoid copied protected art, names, layouts, sounds and code; record asset authorship, origin, license and modification history. The dark neon modern 2D illustrated/vector direction is preferred, with final asset decisions in M10.
+
+## Operating model
+
+Use [engineering contract](engineering-contract.md) for IDD/SDD/TDD and quality gates. One coherent implementation branch and draft PR per milestone, with vertical slices and meaningful commits, not approval per file. Detailed spec IDs allocated from SPEC-0037 without reuse; registry is canonical. Product direction approval does not silently approve detailed mechanics, budgets or external actions. Batch unresolved product choices into one milestone review; proceed autonomously inside accepted scope. M9 also reconciles stale README, M0/M1 records and design questions using historical evidence rather than retroactively inventing acceptance.
+
+## Roadmap governance
+
+Before each milestone, review current main, existing tests and prior decisions; specify player intent, measurable requirements, non-goals, dependencies, risks, test plan and acceptance evidence. Replan remaining milestones when feedback materially changes priorities. Record scope decisions and tradeoffs in the PR and appropriate spec/ADR. Do not claim planned features are implemented. No implementation begins until the owner requests it and the relevant detailed scope is accepted.
