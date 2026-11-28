@@ -365,10 +365,12 @@ public struct GameContent: Equatable, Sendable {
 public struct GameInput: Equatable, Sendable {
     public var movement: Vector2
     public var isFiring: Bool
+    public var aim: FireDirection
 
-    public init(movement: Vector2 = Vector2(), isFiring: Bool = false) {
+    public init(movement: Vector2 = Vector2(), isFiring: Bool = false, aim: FireDirection = .forward) {
         self.movement = movement
         self.isFiring = isFiring
+        self.aim = aim
     }
 }
 
@@ -541,7 +543,8 @@ public struct FlybyNighterGame: Equatable, Sendable {
     public mutating func update(deltaTime rawDeltaTime: TimeInterval, input: GameInput = GameInput()) -> [GameEvent] {
         guard state.runState == .playing else { return [] }
 
-        let deltaTime = Swift.max(0, rawDeltaTime)
+        guard rawDeltaTime.isFinite, rawDeltaTime >= 0 else { return [] }
+        let deltaTime = rawDeltaTime
         var events: [GameEvent] = []
 
         state.elapsedTime += deltaTime
@@ -553,7 +556,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
         events.append(contentsOf: fireEnemies(deltaTime: deltaTime))
 
         if input.isFiring {
-            events.append(contentsOf: fireIfReady())
+            events.append(contentsOf: fireIfReady(direction: input.aim))
         }
 
         advanceProjectiles(deltaTime: deltaTime)
@@ -730,10 +733,10 @@ public struct FlybyNighterGame: Equatable, Sendable {
         return projectile
     }
 
-    private mutating func fireIfReady() -> [GameEvent] {
+    private mutating func fireIfReady(direction: FireDirection) -> [GameEvent] {
         guard state.fireCooldownRemaining <= 0 else { return [] }
 
-        let projectiles = makePlayerProjectiles()
+        let projectiles = makePlayerProjectiles(direction: direction)
         state.projectiles.append(contentsOf: projectiles)
         state.fireCooldownRemaining = currentFireCooldown
         return [.playerFired(projectileCount: projectiles.count)]
@@ -743,20 +746,12 @@ public struct FlybyNighterGame: Equatable, Sendable {
         state.player.activePower?.kind == .rapid ? config.rapidFireCooldown : config.baseFireCooldown
     }
 
-    private mutating func makePlayerProjectiles() -> [ProjectileState] {
-        let origin = Vector2(x: state.player.position.x + 24, y: state.player.position.y)
-        let spreadVerticalSpeed = config.bulletSpeed * 0.25
-
-        let velocities: [Vector2]
-        if state.player.activePower?.kind == .spread {
-            velocities = [
-                Vector2(x: config.bulletSpeed, y: 0),
-                Vector2(x: config.bulletSpeed, y: spreadVerticalSpeed),
-                Vector2(x: config.bulletSpeed, y: -spreadVerticalSpeed)
-            ]
-        } else {
-            velocities = [Vector2(x: config.bulletSpeed, y: 0)]
-        }
+    private mutating func makePlayerProjectiles(direction: FireDirection) -> [ProjectileState] {
+        let axis = direction.vector
+        let origin = Vector2(x: state.player.position.x + axis.x * 24,
+                             y: state.player.position.y + axis.y * 24)
+        let velocities = direction.projectileVelocities(
+            speed: config.bulletSpeed, spread: state.player.activePower?.kind == .spread)
 
         return velocities.map { velocity in
             let projectile = ProjectileState(
