@@ -36,10 +36,15 @@
 | SPEC-0034 | First-tester build automation | Implemented | M8 | Build plan model, helper scripts, Makefile commands, and CI command coverage validated. |
 | SPEC-0035 | Release bundle manifest | Implemented | M8 | Manifest fields, local bundle shape, generated files, and distribution boundary validated. |
 | SPEC-0036 | Tester feedback workflow | Implemented | M8 | Feedback template, triage categories, privacy guidance, and handoff bundle workflow validated. |
+| SPEC-0037 | Weapons and directional fire | Proposed | M9 | Independent optional aim, input continuity and power patterns. |
+| SPEC-0038 | Enemy patterns and environmental interactions | Proposed | M9 | Readable telegraphs, authored encounters and collision fairness. |
+| SPEC-0039 | Power interactions and damage | Proposed | M9 | Gift replacement/refresh, shield, invulnerability and event order. |
+| SPEC-0040 | Scoring, streaks and difficulty | Proposed | M9 | Encounter-local bonus, authoritative ledger and legacy score isolation. |
+| SPEC-0041 | Gameplay integration and acceptance | Proposed | M9 | Deterministic tick driver, route witnesses, device and experience gates. |
 
 ## Next-cycle planning
 
-The [M9–M16 roadmap](roadmap.md) records accepted product direction; the [player experience](player-experience.md) is the primary product discussion artifact. The [M9 plan](milestones/M9-advanced-gameplay.md) reserves SPEC-0037 through SPEC-0041 as Proposed planning slots, not accepted detailed specifications. Add each actual spec here when authored. Existing M0/M1 status discrepancies remain pending evidence reconciliation in M9.
+The [M9–M16 roadmap](roadmap.md) records accepted product direction; the [player experience](player-experience.md) is the primary product discussion artifact. The [M9 plan](milestones/M9-advanced-gameplay.md) has detailed Proposed specifications SPEC-0037 through SPEC-0041; product scope acceptance is pending. See [baseline review](../implementation/M9-baseline-review.md). Existing M0/M1 status discrepancies remain pending evidence reconciliation in M9.
 
 ## Implementation rule
 
