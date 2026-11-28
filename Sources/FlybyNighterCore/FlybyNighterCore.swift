@@ -394,6 +394,7 @@ public struct GameConfig: Equatable, Sendable {
     public var completionScore: Int
     public var remainingHPBonus: Int
     public var initialContent: GameContent
+    public var encounterStarts: [Double]
 
     public init(
         maxHP: Int = 3,
@@ -414,7 +415,8 @@ public struct GameConfig: Equatable, Sendable {
         giftScore: Int = 50,
         completionScore: Int = 1_000,
         remainingHPBonus: Int = 100,
-        initialContent: GameContent = .neonRift
+        initialContent: GameContent = .neonRift,
+        encounterStarts: [Double] = []
     ) {
         self.maxHP = maxHP
         self.initialPlayerPosition = initialPlayerPosition
@@ -435,6 +437,7 @@ public struct GameConfig: Equatable, Sendable {
         self.completionScore = completionScore
         self.remainingHPBonus = remainingHPBonus
         self.initialContent = initialContent
+        self.encounterStarts = encounterStarts
     }
 
     public static let m0 = GameConfig()
@@ -445,6 +448,9 @@ public struct GameState: Equatable, Sendable {
     public var elapsedTime: TimeInterval
     public var routeProgress: Double
     public var score: Int
+    public var scoreBreakdown: ScoreBreakdown
+    public var streakCount: Int
+    public var encounterIndex: Int?
     public var player: PlayerState
     public var projectiles: [ProjectileState]
     public var enemies: [EnemyState]
@@ -464,12 +470,18 @@ public struct GameState: Equatable, Sendable {
         gifts: [GiftState] = [],
         obstacles: [ObstacleState] = [],
         fireCooldownRemaining: TimeInterval = 0,
-        nextProjectileID: Int = 1
+        nextProjectileID: Int = 1,
+        scoreBreakdown: ScoreBreakdown = ScoreBreakdown(),
+        streakCount: Int = 0,
+        encounterIndex: Int? = nil
     ) {
         self.runState = runState
         self.elapsedTime = elapsedTime
         self.routeProgress = routeProgress
         self.score = score
+        self.scoreBreakdown = scoreBreakdown
+        self.streakCount = streakCount
+        self.encounterIndex = encounterIndex
         self.player = player
         self.projectiles = projectiles
         self.enemies = enemies
@@ -551,6 +563,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
         events.append(contentsOf: advanceTimers(deltaTime: deltaTime))
         applyMovement(deltaTime: deltaTime, movement: input.movement)
         state.routeProgress = Swift.min(config.routeLength, state.routeProgress + config.routeSpeed * deltaTime)
+        updateEncounter()
         events.append(contentsOf: spawnContent())
         advanceWorldContent(deltaTime: deltaTime)
         events.append(contentsOf: fireEnemies(deltaTime: deltaTime))
@@ -564,7 +577,9 @@ public struct FlybyNighterGame: Equatable, Sendable {
 
         if state.routeProgress >= config.routeLength, state.runState == .playing {
             state.runState = .completed
-            state.score += config.completionScore + state.player.hp * config.remainingHPBonus
+            state.scoreBreakdown.completionBonus = max(0, config.completionScore)
+            state.scoreBreakdown.remainingHPBonus = ScoreBreakdown.multiply(state.player.hp, config.remainingHPBonus)
+            state.score = state.scoreBreakdown.total
             events.append(.routeCompleted(score: state.score))
         }
 
@@ -575,7 +590,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
     public mutating func collectGift(_ gift: GiftKind) -> [GameEvent] {
         guard state.runState == .playing else { return [] }
         applyGiftEffect(gift)
-        state.score += config.giftScore
+        awardGift()
         return [.giftCollected(gift)]
     }
 
@@ -590,6 +605,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
             return [.shieldUsed]
         }
 
+        state.streakCount = 0
         state.player.hp = Swift.max(0, state.player.hp - 1)
         state.player.invulnerabilityRemaining = config.postHitInvulnerability
 
@@ -604,8 +620,42 @@ public struct FlybyNighterGame: Equatable, Sendable {
     @discardableResult
     public mutating func recordEnemyRemoved() -> [GameEvent] {
         guard state.runState == .playing else { return [] }
-        state.score += config.enemyScore
+        awardEnemy(encounter: state.encounterIndex)
         return [.enemyRemoved(score: state.score)]
+    }
+
+    private func encounterIndex(at progress: Double) -> Int? {
+        config.encounterStarts.lastIndex { $0 <= progress }
+    }
+
+    private mutating func updateEncounter() {
+        let next = encounterIndex(at: state.routeProgress)
+        if next != state.encounterIndex {
+            state.encounterIndex = next
+            state.streakCount = 0
+        }
+    }
+
+    private mutating func awardEnemy(encounter: Int?) {
+        let base = max(0, config.enemyScore)
+        state.scoreBreakdown.enemyPoints = ScoreBreakdown.add(state.scoreBreakdown.enemyPoints, base)
+        if let encounter, encounter == state.encounterIndex {
+            state.streakCount = min(4, state.streakCount + 1)
+            let bonus: Int
+            switch state.streakCount {
+            case 2: bonus = base / 4
+            case 3: bonus = base / 2
+            case 4: bonus = base
+            default: bonus = 0
+            }
+            state.scoreBreakdown.streakBonus = ScoreBreakdown.add(state.scoreBreakdown.streakBonus, bonus)
+        }
+        state.score = state.scoreBreakdown.total
+    }
+
+    private mutating func awardGift() {
+        state.scoreBreakdown.giftPoints = ScoreBreakdown.add(state.scoreBreakdown.giftPoints, config.giftScore)
+        state.score = state.scoreBreakdown.total
     }
 
     private mutating func advanceTimers(deltaTime: TimeInterval) -> [GameEvent] {
@@ -815,7 +865,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
             state.enemies[enemyIndex].hp -= projectile.damage
             if state.enemies[enemyIndex].hp <= 0 {
                 state.enemies[enemyIndex].isRemoved = true
-                state.score += config.enemyScore
+                awardEnemy(encounter: encounterIndex(at: state.enemies[enemyIndex].spawnProgress))
                 events.append(.enemyRemoved(score: state.score))
             }
         }
@@ -868,7 +918,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
             guard hitPlayer else { continue }
             state.gifts[index].isCollected = true
             applyGiftEffect(state.gifts[index].kind)
-            state.score += config.giftScore
+            awardGift()
             events.append(.giftCollected(state.gifts[index].kind))
         }
 
