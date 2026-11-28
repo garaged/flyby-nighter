@@ -1,7 +1,7 @@
 # M9 baseline and player experience review
 
 Baseline: main 14d65fd1d90878b7a5ac05cef8d78be4853a1734 (M8 game code unchanged by PR #8).
-Status: source inspection completed; runtime and device baseline pending. No balance claims from source inspection.
+Status: historical pre-implementation source inspection completed; runtime and device baseline pending. No balance claims from source inspection. Owner subsequently accepted this proposal; see M9-validation.md for implementation progress.
 
 ## Existing behavior
 
@@ -36,4 +36,4 @@ I enter Neon Rift with my familiar controls. The first attack teaches a recogniz
 4. Reward short authored encounter streaks, not long timers across empty route sections. Start with a capped bonus for successive kills within an encounter without HP loss; no penalty to base score. A shield save is not HP loss. Old route records preserved in separate legacy namespace, never silently compared.
 5. Densify the two routes through teach/repeat/combine/climax rather than padding. Target about a minute to two minutes only where pacing supports it; preserve fast retries. Exact values are initial tuning proposals, adjustable using evidence within accepted bounds.
 
-These recommendations are proposed detailed scope; product owner can accept the whole experience in one decision. Technical mechanisms, refactoring and tests do not require separate approval. No production gameplay changes before scope acceptance.
+These recommendations were accepted together by the owner before implementation. Technical mechanisms, refactoring and tests do not require separate approval. See M9-validation.md for current progress.
