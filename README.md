@@ -16,4 +16,10 @@ Start here:
 
 ## Current target
 
-M0: one playable map with player flight, shooting, a few attacking enemies, obstacles, collectible gifts, powers, score, win/fail state, and restart.
+M8 is merged and validated (0.8.0 first-tester). The next target is M9 advanced gameplay and combat, pending detailed spec acceptance.
+
+- [Development roadmap M9–M16](docs/sdd/roadmap.md)
+- [Engineering contract](docs/sdd/engineering-contract.md)
+- [M9 milestone plan](docs/sdd/milestones/M9-advanced-gameplay.md)
+
+Local validation: `make validate`; packaging: `make package-first-tester`. Public distribution remains deferred.
