@@ -16,7 +16,7 @@ Owner accepted the full proposed M9 experience before implementation. No gamepla
 ## Verification status
 
 - Baseline source inspection: complete. M8 original configurations retained for characterization.
-- GitHub Actions: latest observed M9 runs cancelled before returning job steps. No successful build or test run claimed. Do not infer a runner/billing cause without evidence.
+- GitHub Actions: earlier M9 runs cancelled before returning job steps. Owner supplied the runner error: `The configuration 'macos-14-arm64-us-default' is not supported`. GitHub retired macOS 14 runners on November 2, 2026 (https://github.blog/changelog/2026-10-01-github-actions-macos-14-runner-image-retirement/). Both workflows now target the explicitly versioned `macos-15` ARM64 image and record OS, architecture, Swift and Xcode versions. Existing build/test/package gates are unchanged. Fresh CI results pending; no successful build or test run claimed.
 - Local isolated Swift language check: confirmed generic optional equality, saturating integer arithmetic and lastIndex closure syntax in a temporary Linux scratch program, not the repository build or suite. Full source transfer from the GitHub connector to that runtime was not available; Apple APIs cannot be validated there.
 - Authored-route witness search is committed, but no successful witness has yet been observed. If it fails, inspect the encounters and tune the route or improve the witness strategy; do not weaken assertions by stripping content or granting invulnerability.
 - Historical M0/M1 evidence is linked in the registry; gaps in per-criterion historical evidence are not retroactively marked passed.
