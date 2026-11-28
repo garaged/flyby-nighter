@@ -47,3 +47,7 @@ For code changes once the project scaffold exists:
 ## Codex behavior
 
 When asked to implement a milestone, do not expand scope. If a requirement is unclear, make a conservative assumption, document it, and keep the solution simple within the accepted milestone. Batch vertical slices in one coherent PR; do not seek approval for routine reversible technical decisions. Prefer clear seams and readable code over clever abstractions.
+
+## Experience-first product collaboration
+
+Read `docs/sdd/player-experience.md` before proposing any milestone. Discuss the player's journey, observable interactions and meaningful product choices with the owner; independently handle technical design, tests and implementation within accepted scope. Trace feature requirements to experience IDs or an explicit engineering intent. Do not treat the proposed fiction as final until accepted.
