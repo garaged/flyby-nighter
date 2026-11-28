@@ -1,6 +1,6 @@
 # M9 — Advanced gameplay and combat
 
-Status: Proposed detailed scope; roadmap direction accepted.
+Status: Accepted — owner approved full M9 proposal
 Baseline: M8 game / main 14d65fd1d90878b7a5ac05cef8d78be4853a1734 (roadmap merged).
 Target: 0.9.0 gameplay alpha.
 
@@ -18,7 +18,7 @@ Make every short run reward positioning, timing, navigation and deliberate comba
 | SPEC-0040 | Scoring and difficulty | Explicit combo/multiplier rules, bounded scoring, authored difficulty curve, legacy score compatibility policy |
 | SPEC-0041 | Gameplay integration and acceptance | Existing routes remain playable; deterministic scripted scenarios, platform input and manual fairness checks |
 
-Detailed proposed contracts are authored and indexed in the registry. Review [the baseline and example player journey](../../implementation/M9-baseline-review.md) as one product decision. Numerical defaults are initial tuning proposals; no production gameplay code is authorized before scope acceptance.
+Detailed contracts SPEC-0037–0041 accepted by the owner as one batch. See [baseline and example player journey](../../implementation/M9-baseline-review.md). Numerical defaults may be tuned within accepted scope based on evidence.
 
 ## Design discovery before implementation
 
