@@ -4,7 +4,7 @@ Status: Accepted product direction (owner approval in planning conversation, 202
 
 ## Intent and success
 
-Deliver an original, immediately readable, mobile-first arcade shooter that rewards repeated short runs, navigation and directional aggression. Preserve the 60–120 second authored-route target, fast retries, fair telegraphs, original expression and offline-first experience. Prefer player-visible improvements over infrastructure work with no demonstrated need. The goal is a polished first public release, not maximum feature count.
+Deliver an original, immediately readable, mobile-first arcade shooter that rewards repeated short runs, navigation and directional aggression. Preserve the 60–120 second authored-route target, fast retries, fair telegraphs, original expression and offline-first experience. Prefer player-visible improvements over infrastructure work with no demonstrated need. The goal is a polished first public release, not maximum feature count. The owner-approved north star is **modern arcade, fun first**: use modern visuals, sound, performance and UX to amplify classic arcade immediacy and appeal. Fun is the ultimate product goal; every milestone must demonstrate a player-facing benefit or an explicit supporting need. See [player experience narrative](player-experience.md).
 
 ## Milestone portfolio
 
