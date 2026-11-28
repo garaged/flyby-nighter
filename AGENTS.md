@@ -4,6 +4,10 @@
 
 Flyby Nighter is an original retro-inspired arcade shooter. It should borrow only broad genre ideas from early arcade shooters, not protected expression from any specific legacy game.
 
+## Product north star
+
+Modern arcade, fun first. Use modern technology to make the original arcade experience attractive, responsive, visually compelling and enjoyable. Prefer player satisfaction and clarity over feature count, technical novelty or spectacle that interferes with play. Assess every milestone against the accepted player-experience narrative; green CI alone cannot establish fun. Propose simplifications when features do not improve the experience.
+
 ## Hard IP boundary
 
 Do not copy or recreate protected material from classic Vanguard or any other arcade title, including ROM/code, sprites, tiles, enemy designs, boss designs, level layouts, zone order, cabinet art, sound effects, music, names, lore, manuals, UI composition, or marketing language that implies endorsement.
