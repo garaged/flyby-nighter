@@ -23,3 +23,5 @@ M8 is merged and validated (0.8.0 first-tester). The next target is M9 advanced 
 - [M9 milestone plan](docs/sdd/milestones/M9-advanced-gameplay.md)
 
 Local validation: `make validate`; packaging: `make package-first-tester`. Public distribution remains deferred.
+
+- [Player experience narrative](docs/sdd/player-experience.md) — primary product discussion and player journey.
