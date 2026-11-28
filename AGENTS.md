@@ -12,7 +12,7 @@ Use original names, original art direction, original map grammar, original enemy
 
 ## Development mode
 
-This repository uses Spec Driven Development.
+This repository uses Intent Driven, Spec Driven and Test Driven Development. Read `docs/sdd/engineering-contract.md` and `docs/sdd/roadmap.md` before planning or implementing a milestone; they define mandatory traceability, architecture, verification and approval gates.
 
 Before implementing any feature:
 
@@ -33,7 +33,7 @@ Avoid burying game rules in rendering callbacks. Avoid frame-rate-dependent logi
 
 For docs-only changes:
 
-- Keep status labels consistent: Proposed, Accepted, Implemented, Deferred, Rejected.
+- Keep status labels consistent: Proposed, Accepted, Implemented, Deferred, Rejected (Validation Pending is an intermediate implementation state).
 - Keep `docs/sdd/registry.md` updated.
 - Record open decisions in `docs/sdd/questions.md`.
 
@@ -46,4 +46,4 @@ For code changes once the project scaffold exists:
 
 ## Codex behavior
 
-When asked to implement a milestone, do not expand scope. If a requirement is unclear, make a conservative assumption, document it, and keep the implementation small. Prefer clear seams and readable code over clever abstractions.
+When asked to implement a milestone, do not expand scope. If a requirement is unclear, make a conservative assumption, document it, and keep the solution simple within the accepted milestone. Batch vertical slices in one coherent PR; do not seek approval for routine reversible technical decisions. Prefer clear seams and readable code over clever abstractions.
