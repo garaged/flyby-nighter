@@ -1,14 +1,14 @@
 # M9 — Advanced gameplay and combat
 
 Status: Proposed detailed scope; roadmap direction accepted.
-Baseline: M8 / main ad630e3b9337e2e031293c7b808724c971d1ad0e.
+Baseline: M8 game / main 14d65fd1d90878b7a5ac05cef8d78be4853a1734 (roadmap merged).
 Target: 0.9.0 gameplay alpha.
 
 ## Intent
 
 Make every short run reward positioning, timing, navigation and deliberate combat choices. Preserve immediate controls, fast restart and readable danger. Improve existing routes before multiplying content.
 
-## Proposed spec allocation
+## Proposed detailed specifications
 
 | ID | Contract | Acceptance direction |
 |---|---|---|
@@ -18,7 +18,7 @@ Make every short run reward positioning, timing, navigation and deliberate comba
 | SPEC-0040 | Scoring and difficulty | Explicit combo/multiplier rules, bounded scoring, authored difficulty curve, legacy score compatibility policy |
 | SPEC-0041 | Gameplay integration and acceptance | Existing routes remain playable; deterministic scripted scenarios, platform input and manual fairness checks |
 
-These IDs reserve planning slots only; create and accept detailed files and registry entries before code. No numerical balance values are fixed yet.
+Detailed proposed contracts are authored and indexed in the registry. Review [the baseline and example player journey](../../implementation/M9-baseline-review.md) as one product decision. Numerical defaults are initial tuning proposals; no production gameplay code is authorized before scope acceptance.
 
 ## Design discovery before implementation
 
@@ -50,3 +50,7 @@ Input complexity may hurt touch usability; prototype only within approved scope 
 ## Product review format
 
 Use [the player experience narrative](../player-experience.md), especially EXP-01 through EXP-04. Present a concrete start-to-retry example run with player-facing alternatives and recommended choices. Translate accepted experience into detailed specifications; handle architecture and implementation without requiring routine technical approval.
+
+## Baseline progress
+
+Source inspection and characterization replay test added. Automated execution and physical-device measurements pending. No gameplay implementation yet.
