@@ -5,21 +5,35 @@ public struct ScoreBreakdown: Equatable, Sendable {
     public var giftPoints: Int
     public var completionBonus: Int
     public var remainingHPBonus: Int
+    public var streakBonus: Int
 
     public init(
         enemyPoints: Int = 0,
         giftPoints: Int = 0,
         completionBonus: Int = 0,
-        remainingHPBonus: Int = 0
+        remainingHPBonus: Int = 0,
+        streakBonus: Int = 0
     ) {
         self.enemyPoints = enemyPoints
         self.giftPoints = giftPoints
         self.completionBonus = completionBonus
         self.remainingHPBonus = remainingHPBonus
+        self.streakBonus = streakBonus
     }
 
     public var total: Int {
-        enemyPoints + giftPoints + completionBonus + remainingHPBonus
+        [enemyPoints, giftPoints, completionBonus, remainingHPBonus, streakBonus]
+            .reduce(0, Self.add)
+    }
+
+    static func add(_ a: Int, _ b: Int) -> Int {
+        let (result, overflow) = max(0, a).addingReportingOverflow(max(0, b))
+        return overflow ? Int.max : result
+    }
+
+    static func multiply(_ a: Int, _ b: Int) -> Int {
+        let (result, overflow) = max(0, a).multipliedReportingOverflow(by: max(0, b))
+        return overflow ? Int.max : result
     }
 }
 
@@ -54,10 +68,10 @@ public struct ScoreLedger: Equatable, Sendable {
         config: GameConfig
     ) -> ScoreBreakdown {
         ScoreBreakdown(
-            enemyPoints: enemyRemovals * config.enemyScore,
-            giftPoints: giftsCollected * config.giftScore,
+            enemyPoints: ScoreBreakdown.multiply(enemyRemovals, config.enemyScore),
+            giftPoints: ScoreBreakdown.multiply(giftsCollected, config.giftScore),
             completionBonus: completed ? config.completionScore : 0,
-            remainingHPBonus: completed ? max(0, remainingHP) * config.remainingHPBonus : 0
+            remainingHPBonus: completed ? ScoreBreakdown.multiply(remainingHP, config.remainingHPBonus) : 0
         )
     }
 }
