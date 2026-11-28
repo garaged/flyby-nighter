@@ -28,7 +28,7 @@ final class M9RouteExperienceTests: XCTestCase {
             let limit = Int(ceil(c.routeLength / c.routeSpeed / tick)) + 120
             var witness: [GameInput]?
             var expected: GameState?
-            for strategy in 0..<32 {
+            for strategy in 0..<40 {
                 var game = FlybyNighterGame(config: c)
                 _ = game.startRun()
                 var inputs: [GameInput] = []
@@ -37,7 +37,23 @@ final class M9RouteExperienceTests: XCTestCase {
                     let period = 2.5 + Double(strategy % 8) * 0.45
                     let phase = (elapsed / period + Double(strategy / 8) * 0.25)
                         .truncatingRemainder(dividingBy: 1)
-                    let targetY = phase < 0.5 ? c.playableBounds.minY : c.playableBounds.maxY
+                    let targetY: Double
+                    if strategy >= 32 {
+                        // Edge lanes avoid most pulse gates; swap away from each static wall.
+                        let upcomingWall = game.state.obstacles.first { obstacle in
+                            obstacle.kind == .staticObstacle && !obstacle.isExpired &&
+                            obstacle.spawnProgress >= game.state.routeProgress - 400 &&
+                            obstacle.spawnProgress <= game.state.routeProgress + 350
+                        }
+                        if let wall = upcomingWall {
+                            targetY = wall.position.y < 300 ? c.playableBounds.maxY : c.playableBounds.minY
+                        } else {
+                            let edge = (Int(elapsed / (4 + Double(strategy - 32))) + strategy) % 2
+                            targetY = edge == 0 ? c.playableBounds.minY : c.playableBounds.maxY
+                        }
+                    } else {
+                        targetY = phase < 0.5 ? c.playableBounds.minY : c.playableBounds.maxY
+                    }
                     let targetX = c.playableBounds.minX + Double(strategy % 4) * 24
                     let movement = Vector2(x: (targetX - game.state.player.position.x) / 25,
                                            y: (targetY - game.state.player.position.y) / 25)
