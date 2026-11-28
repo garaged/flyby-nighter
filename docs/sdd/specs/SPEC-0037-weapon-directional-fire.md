@@ -1,6 +1,6 @@
 # SPEC-0037 — Weapons and directional fire
 
-Status: Proposed
+Status: Accepted — owner approved full M9 proposal
 Milestone: M9
 Intent: EXP-01, EXP-02. Make attacking an off-axis threat a deliberate choice without complicating normal play.
 
