@@ -8,13 +8,12 @@ source_file="$1"
 destination="$2"
 work="$(mktemp -d "${TMPDIR:-/tmp}/flyby-icon.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
-# Native macOS export. The SVG has an opaque full-canvas background.
-# Use BMP as an intermediate only when the renderer emits an alpha channel.
-sips -s format png -z 1024 1024 "$source_file" --out "$work/render.png" >/dev/null
-if ! sips -g hasAlpha "$work/render.png" | grep -q 'hasAlpha: no'; then
-    sips -s format bmp "$work/render.png" --out "$work/opaque.bmp" >/dev/null
-    sips -s format png "$work/opaque.bmp" --out "$work/render.png" >/dev/null
-fi
+# Render the source with the native macOS SVG renderer, then explicitly
+# flatten it into an opaque sRGB bitmap using public CoreGraphics/ImageIO.
+sips -s format png -z 1024 1024 "$source_file" --out "$work/source.png" >/dev/null
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+mac_sdk="$(xcrun --sdk macosx --show-sdk-path)"
+SDKROOT="$mac_sdk" xcrun --sdk macosx swift -sdk "$mac_sdk" "$script_dir/flatten-icon.swift" "$work/source.png" "$work/render.png"
 properties="$(sips -g pixelWidth -g pixelHeight -g hasAlpha -g format "$work/render.png")"
 for expected in 'pixelWidth: 1024' 'pixelHeight: 1024' 'hasAlpha: no' 'format: png'; do
     if ! grep -Fq "$expected" <<< "$properties"; then
@@ -22,5 +21,9 @@ for expected in 'pixelWidth: 1024' 'pixelHeight: 1024' 'hasAlpha: no' 'format: p
         exit 1
     fi
 done
+if [[ $(od -An -tu1 -j25 -N1 "$work/render.png" | tr -d '[:space:]') != 2 ]]; then
+    echo 'Icon must use PNG truecolor RGB (color type 2)' >&2
+    exit 1
+fi
 cp "$work/render.png" "$destination"
 printf 'Generated 1024x1024 opaque app icon: %s\n' "$destination"

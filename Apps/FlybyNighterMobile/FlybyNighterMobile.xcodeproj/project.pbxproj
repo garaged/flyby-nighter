@@ -130,6 +130,7 @@
 			inputPaths = (
 				"$(SRCROOT)/../../docs/art/M10-icon-candidate.svg",
 				"$(SRCROOT)/../../scripts/art/export-icon.sh",
+				"$(SRCROOT)/../../scripts/art/flatten-icon.swift",
 			);
 			name = "Generate original app icon";
 			outputPaths = (
