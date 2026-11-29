@@ -67,4 +67,20 @@ final class LocalHighScoreStoreTests: XCTestCase {
         XCTAssertFalse(store.record(score: -100, for: .neonRift))
         XCTAssertEqual(store.bestScore(for: .neonRift), 0)
     }
+    func testVersionedRecordsPreserveLegacyAndResetBothNamespaces() {
+        XCTAssertTrue(store.record(score: 1800, for: .neonRift))
+        let advanced = UserDefaultsHighScoreStore(userDefaults: userDefaults,
+            keyPrefix: "test.best-score", scoringVersion: "m9")
+        XCTAssertEqual(advanced.bestScore(for: .neonRift), 0)
+        XCTAssertEqual(advanced.legacyBestScore(for: .neonRift), 1800)
+        XCTAssertTrue(advanced.record(score: 900, for: .neonRift))
+        XCTAssertEqual(store.bestScore(for: .neonRift), 1800)
+        XCTAssertEqual(advanced.bestScore(for: .neonRift), 900)
+        let reopened = UserDefaultsHighScoreStore(userDefaults: userDefaults,
+            keyPrefix: "test.best-score", scoringVersion: "m9")
+        XCTAssertEqual(reopened.bestScore(for: .neonRift), 900)
+        reopened.resetAll()
+        XCTAssertEqual(store.bestScore(for: .neonRift), 0)
+        XCTAssertEqual(advanced.bestScore(for: .neonRift), 0)
+    }
 }

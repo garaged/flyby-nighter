@@ -11,6 +11,7 @@ public final class MacKeyboardGameView: SKView {
     }
 
     private var pressedKeyCodes = Set<UInt16>()
+    private var aimKeys = AimKeyState()
 
     public override var acceptsFirstResponder: Bool { true }
 
@@ -32,6 +33,8 @@ public final class MacKeyboardGameView: SKView {
 
     public func resetInputState() {
         pressedKeyCodes.removeAll()
+        aimKeys.reset()
+        gameScene?.setAim(.forward)
         gameScene?.setMovement(Vector2())
         gameScene?.setFiring(false)
     }
@@ -63,17 +66,25 @@ public final class MacKeyboardGameView: SKView {
             return
         }
         if event.keyCode == KeyCode.leftArrow, gameScene?.selectPreviousRoute() == true {
+            resetInputState()
             return
         }
         if event.keyCode == KeyCode.rightArrow, gameScene?.selectNextRoute() == true {
+            resetInputState()
             return
         }
 
+        if let direction = aimDirection(for: event.keyCode) {
+            aimKeys.press(direction)
+            gameScene?.setAim(aimKeys.direction)
+            return
+        }
         pressedKeyCodes.insert(event.keyCode)
 
         if event.keyCode == KeyCode.space {
             gameScene?.setFiring(true)
         } else if event.keyCode == KeyCode.returnKey || event.keyCode == KeyCode.keypadEnter {
+            if gameScene?.isRouteSelectionAvailable == true { resetInputState() }
             gameScene?.startOrRestartRun()
         } else {
             applyInput()
@@ -81,6 +92,11 @@ public final class MacKeyboardGameView: SKView {
     }
 
     public override func keyUp(with event: NSEvent) {
+        if let direction = aimDirection(for: event.keyCode) {
+            aimKeys.release(direction)
+            gameScene?.setAim(aimKeys.direction)
+            return
+        }
         pressedKeyCodes.remove(event.keyCode)
 
         if event.keyCode == KeyCode.space {
@@ -96,10 +112,22 @@ public final class MacKeyboardGameView: SKView {
         let location = convert(event.locationInWindow, from: nil)
         let normalizedX = bounds.width > 0 ? location.x / bounds.width : 0.5
         if gameScene?.handleRouteSelectionPointer(normalizedX: normalizedX) == true {
+            resetInputState()
             return
         }
 
+        if gameScene?.isRouteSelectionAvailable == true { resetInputState() }
         gameScene?.startOrRestartRun()
+    }
+
+    private func aimDirection(for code: UInt16) -> FireDirection? {
+        switch code {
+        case 34: return .up // I
+        case 38: return .backward // J
+        case 40: return .down // K
+        case 37: return .forward // L
+        default: return nil
+        }
     }
 
     private func selectRoute(_ routeID: RouteID) -> Bool {
@@ -107,6 +135,7 @@ public final class MacKeyboardGameView: SKView {
         guard gameScene.selectedRouteID != routeID else { return true }
 
         _ = gameScene.selectNextRoute()
+        resetInputState()
         return gameScene.selectedRouteID == routeID
     }
 

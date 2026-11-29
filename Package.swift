@@ -45,6 +45,7 @@ let package = Package(
         .executableTarget(
             name: "FlybyNighterApp",
             dependencies: [
+                "FlybyNighterCore",
                 "FlybyNighterSpriteKit"
             ]
         ),

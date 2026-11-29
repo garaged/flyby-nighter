@@ -5,9 +5,15 @@ on:
 
 jobs:
   ios-build:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Record runner and toolchain
+        run: |
+          sw_vers
+          uname -m
+          swift --version
+          xcodebuild -version
       - name: Build iPhone and iPad target
         run: |
           if ! make mobile-build > mobile-build.log 2>&1; then

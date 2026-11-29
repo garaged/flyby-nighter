@@ -93,6 +93,10 @@ public enum DamageSource: Equatable, Sendable {
     case pulseGate
 }
 
+public enum EnemyRemovalReason: Equatable, Sendable {
+    case defeated, escaped, collision
+}
+
 public enum EnemyKind: Equatable, Sendable {
     case drifter
     case needler
@@ -173,6 +177,8 @@ public struct EnemyState: Equatable, Identifiable, Sendable {
     public var isRemoved: Bool
     public var fireCooldownRemaining: TimeInterval
     public var fireInterval: TimeInterval?
+    public var approachWarningRemaining: TimeInterval
+    public var removalReason: EnemyRemovalReason?
 
     public init(
         id: Int,
@@ -185,7 +191,9 @@ public struct EnemyState: Equatable, Identifiable, Sendable {
         isActive: Bool = false,
         isRemoved: Bool = false,
         fireCooldownRemaining: TimeInterval = 0,
-        fireInterval: TimeInterval? = nil
+        fireInterval: TimeInterval? = nil,
+        approachWarningRemaining: TimeInterval = 0,
+        removalReason: EnemyRemovalReason? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -198,6 +206,8 @@ public struct EnemyState: Equatable, Identifiable, Sendable {
         self.isRemoved = isRemoved
         self.fireCooldownRemaining = fireCooldownRemaining
         self.fireInterval = fireInterval
+        self.approachWarningRemaining = approachWarningRemaining
+        self.removalReason = removalReason
     }
 }
 
@@ -209,6 +219,7 @@ public struct GiftState: Equatable, Identifiable, Sendable {
     public var collisionRadius: Double
     public var isActive: Bool
     public var isCollected: Bool
+    public var isExpired: Bool
 
     public init(
         id: Int,
@@ -217,7 +228,8 @@ public struct GiftState: Equatable, Identifiable, Sendable {
         position: Vector2,
         collisionRadius: Double = 16,
         isActive: Bool = false,
-        isCollected: Bool = false
+        isCollected: Bool = false,
+        isExpired: Bool = false
     ) {
         self.id = id
         self.kind = kind
@@ -226,6 +238,7 @@ public struct GiftState: Equatable, Identifiable, Sendable {
         self.collisionRadius = collisionRadius
         self.isActive = isActive
         self.isCollected = isCollected
+        self.isExpired = isExpired
     }
 }
 
@@ -237,6 +250,7 @@ public struct ObstacleState: Equatable, Identifiable, Sendable {
     public var velocity: Vector2
     public var collisionBox: CollisionBox
     public var isActive: Bool
+    public var isExpired: Bool
     public var pulsePeriod: TimeInterval
     public var pulseDangerDuration: TimeInterval
     public var pulsePhaseOffset: TimeInterval
@@ -251,7 +265,8 @@ public struct ObstacleState: Equatable, Identifiable, Sendable {
         isActive: Bool = false,
         pulsePeriod: TimeInterval = 2.0,
         pulseDangerDuration: TimeInterval = 1.0,
-        pulsePhaseOffset: TimeInterval = 0
+        pulsePhaseOffset: TimeInterval = 0,
+        isExpired: Bool = false
     ) {
         self.id = id
         self.kind = kind
@@ -263,6 +278,7 @@ public struct ObstacleState: Equatable, Identifiable, Sendable {
         self.pulsePeriod = pulsePeriod
         self.pulseDangerDuration = pulseDangerDuration
         self.pulsePhaseOffset = pulsePhaseOffset
+        self.isExpired = isExpired
     }
 
     public func isDangerous(elapsedTime: TimeInterval) -> Bool {
@@ -365,10 +381,12 @@ public struct GameContent: Equatable, Sendable {
 public struct GameInput: Equatable, Sendable {
     public var movement: Vector2
     public var isFiring: Bool
+    public var aim: FireDirection
 
-    public init(movement: Vector2 = Vector2(), isFiring: Bool = false) {
+    public init(movement: Vector2 = Vector2(), isFiring: Bool = false, aim: FireDirection = .forward) {
         self.movement = movement
         self.isFiring = isFiring
+        self.aim = aim
     }
 }
 
@@ -392,6 +410,7 @@ public struct GameConfig: Equatable, Sendable {
     public var completionScore: Int
     public var remainingHPBonus: Int
     public var initialContent: GameContent
+    public var encounterStarts: [Double]
 
     public init(
         maxHP: Int = 3,
@@ -412,7 +431,8 @@ public struct GameConfig: Equatable, Sendable {
         giftScore: Int = 50,
         completionScore: Int = 1_000,
         remainingHPBonus: Int = 100,
-        initialContent: GameContent = .neonRift
+        initialContent: GameContent = .neonRift,
+        encounterStarts: [Double] = []
     ) {
         self.maxHP = maxHP
         self.initialPlayerPosition = initialPlayerPosition
@@ -433,6 +453,7 @@ public struct GameConfig: Equatable, Sendable {
         self.completionScore = completionScore
         self.remainingHPBonus = remainingHPBonus
         self.initialContent = initialContent
+        self.encounterStarts = encounterStarts
     }
 
     public static let m0 = GameConfig()
@@ -443,6 +464,9 @@ public struct GameState: Equatable, Sendable {
     public var elapsedTime: TimeInterval
     public var routeProgress: Double
     public var score: Int
+    public var scoreBreakdown: ScoreBreakdown
+    public var streakCount: Int
+    public var encounterIndex: Int?
     public var player: PlayerState
     public var projectiles: [ProjectileState]
     public var enemies: [EnemyState]
@@ -462,12 +486,18 @@ public struct GameState: Equatable, Sendable {
         gifts: [GiftState] = [],
         obstacles: [ObstacleState] = [],
         fireCooldownRemaining: TimeInterval = 0,
-        nextProjectileID: Int = 1
+        nextProjectileID: Int = 1,
+        scoreBreakdown: ScoreBreakdown = ScoreBreakdown(),
+        streakCount: Int = 0,
+        encounterIndex: Int? = nil
     ) {
         self.runState = runState
         self.elapsedTime = elapsedTime
         self.routeProgress = routeProgress
         self.score = score
+        self.scoreBreakdown = scoreBreakdown
+        self.streakCount = streakCount
+        self.encounterIndex = encounterIndex
         self.player = player
         self.projectiles = projectiles
         self.enemies = enemies
@@ -541,27 +571,34 @@ public struct FlybyNighterGame: Equatable, Sendable {
     public mutating func update(deltaTime rawDeltaTime: TimeInterval, input: GameInput = GameInput()) -> [GameEvent] {
         guard state.runState == .playing else { return [] }
 
-        let deltaTime = Swift.max(0, rawDeltaTime)
+        guard rawDeltaTime.isFinite, rawDeltaTime >= 0 else { return [] }
+        let deltaTime = rawDeltaTime
         var events: [GameEvent] = []
 
         state.elapsedTime += deltaTime
         events.append(contentsOf: advanceTimers(deltaTime: deltaTime))
+        let previousPlayer = state.player.position
+        let previousEnemies = state.enemies.map(\.position)
         applyMovement(deltaTime: deltaTime, movement: input.movement)
         state.routeProgress = Swift.min(config.routeLength, state.routeProgress + config.routeSpeed * deltaTime)
+        updateEncounter()
         events.append(contentsOf: spawnContent())
         advanceWorldContent(deltaTime: deltaTime)
+        let firstNewProjectileID = state.nextProjectileID
         events.append(contentsOf: fireEnemies(deltaTime: deltaTime))
 
         if input.isFiring {
-            events.append(contentsOf: fireIfReady())
+            events.append(contentsOf: fireIfReady(direction: input.aim))
         }
 
         advanceProjectiles(deltaTime: deltaTime)
-        events.append(contentsOf: resolveCollisions())
+        events.append(contentsOf: resolveCollisions(deltaTime: deltaTime, previousPlayer: previousPlayer, previousEnemies: previousEnemies, firstNewProjectileID: firstNewProjectileID))
 
         if state.routeProgress >= config.routeLength, state.runState == .playing {
             state.runState = .completed
-            state.score += config.completionScore + state.player.hp * config.remainingHPBonus
+            state.scoreBreakdown.completionBonus = max(0, config.completionScore)
+            state.scoreBreakdown.remainingHPBonus = ScoreBreakdown.multiply(state.player.hp, config.remainingHPBonus)
+            state.score = state.scoreBreakdown.total
             events.append(.routeCompleted(score: state.score))
         }
 
@@ -572,7 +609,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
     public mutating func collectGift(_ gift: GiftKind) -> [GameEvent] {
         guard state.runState == .playing else { return [] }
         applyGiftEffect(gift)
-        state.score += config.giftScore
+        awardGift()
         return [.giftCollected(gift)]
     }
 
@@ -587,6 +624,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
             return [.shieldUsed]
         }
 
+        state.streakCount = 0
         state.player.hp = Swift.max(0, state.player.hp - 1)
         state.player.invulnerabilityRemaining = config.postHitInvulnerability
 
@@ -601,8 +639,42 @@ public struct FlybyNighterGame: Equatable, Sendable {
     @discardableResult
     public mutating func recordEnemyRemoved() -> [GameEvent] {
         guard state.runState == .playing else { return [] }
-        state.score += config.enemyScore
+        awardEnemy(encounter: state.encounterIndex)
         return [.enemyRemoved(score: state.score)]
+    }
+
+    private func encounterIndex(at progress: Double) -> Int? {
+        config.encounterStarts.lastIndex { $0 <= progress }
+    }
+
+    private mutating func updateEncounter() {
+        let next = encounterIndex(at: state.routeProgress)
+        if next != state.encounterIndex {
+            state.encounterIndex = next
+            state.streakCount = 0
+        }
+    }
+
+    private mutating func awardEnemy(encounter: Int?) {
+        let base = max(0, config.enemyScore)
+        state.scoreBreakdown.enemyPoints = ScoreBreakdown.add(state.scoreBreakdown.enemyPoints, base)
+        if let encounter, encounter == state.encounterIndex {
+            state.streakCount = min(4, state.streakCount + 1)
+            let bonus: Int
+            switch state.streakCount {
+            case 2: bonus = base / 4
+            case 3: bonus = base / 2
+            case 4: bonus = base
+            default: bonus = 0
+            }
+            state.scoreBreakdown.streakBonus = ScoreBreakdown.add(state.scoreBreakdown.streakBonus, bonus)
+        }
+        state.score = state.scoreBreakdown.total
+    }
+
+    private mutating func awardGift() {
+        state.scoreBreakdown.giftPoints = ScoreBreakdown.add(state.scoreBreakdown.giftPoints, config.giftScore)
+        state.score = state.scoreBreakdown.total
     }
 
     private mutating func advanceTimers(deltaTime: TimeInterval) -> [GameEvent] {
@@ -639,18 +711,21 @@ public struct FlybyNighterGame: Equatable, Sendable {
         for index in state.enemies.indices where !state.enemies[index].isActive && !state.enemies[index].isRemoved {
             if state.routeProgress >= state.enemies[index].spawnProgress {
                 state.enemies[index].isActive = true
+                if !config.encounterStarts.isEmpty && state.enemies[index].kind == .needler {
+                    state.enemies[index].approachWarningRemaining = 0.55
+                }
                 events.append(.enemySpawned(state.enemies[index].kind))
             }
         }
 
-        for index in state.gifts.indices where !state.gifts[index].isActive && !state.gifts[index].isCollected {
+        for index in state.gifts.indices where !state.gifts[index].isActive && !state.gifts[index].isCollected && !state.gifts[index].isExpired {
             if state.routeProgress >= state.gifts[index].spawnProgress {
                 state.gifts[index].isActive = true
                 events.append(.giftSpawned(state.gifts[index].kind))
             }
         }
 
-        for index in state.obstacles.indices where !state.obstacles[index].isActive {
+        for index in state.obstacles.indices where !state.obstacles[index].isActive && !state.obstacles[index].isExpired {
             if state.routeProgress >= state.obstacles[index].spawnProgress {
                 state.obstacles[index].isActive = true
                 events.append(.obstacleSpawned(state.obstacles[index].kind))
@@ -662,11 +737,15 @@ public struct FlybyNighterGame: Equatable, Sendable {
 
     private mutating func advanceWorldContent(deltaTime: TimeInterval) {
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
+            if state.enemies[index].approachWarningRemaining > 0 {
+                state.enemies[index].approachWarningRemaining = max(0, state.enemies[index].approachWarningRemaining - deltaTime)
+                continue
+            }
             state.enemies[index].position.x += state.enemies[index].velocity.x * deltaTime
             state.enemies[index].position.y += state.enemies[index].velocity.y * deltaTime
         }
 
-        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected {
+        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected && !state.gifts[index].isExpired {
             state.gifts[index].position.x -= config.routeSpeed * deltaTime
         }
 
@@ -679,11 +758,25 @@ public struct FlybyNighterGame: Equatable, Sendable {
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
             if state.enemies[index].position.x < minimumX {
                 state.enemies[index].isRemoved = true
+                state.enemies[index].removalReason = .escaped
             }
         }
-        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected {
+        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected && !state.gifts[index].isExpired {
             if state.gifts[index].position.x < minimumX {
-                state.gifts[index].isCollected = true
+                if config.encounterStarts.isEmpty {
+                    state.gifts[index].isCollected = true
+                } else {
+                    state.gifts[index].isExpired = true
+                    state.gifts[index].isActive = false
+                }
+            }
+        }
+        if !config.encounterStarts.isEmpty {
+            for index in state.obstacles.indices where state.obstacles[index].isActive {
+                if state.obstacles[index].position.x + state.obstacles[index].collisionBox.halfWidth < 0 {
+                    state.obstacles[index].isActive = false
+                    state.obstacles[index].isExpired = true
+                }
             }
         }
     }
@@ -692,7 +785,11 @@ public struct FlybyNighterGame: Equatable, Sendable {
         var events: [GameEvent] = []
 
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
-            guard let fireInterval = state.enemies[index].fireInterval else { continue }
+            if !config.encounterStarts.isEmpty {
+                let position = state.enemies[index].position
+                guard position.x >= 0, position.x <= 400, position.y >= 0, position.y <= 600 else { continue }
+            }
+            guard let fireInterval = state.enemies[index].fireInterval, fireInterval > 0 else { continue }
             state.enemies[index].fireCooldownRemaining -= deltaTime
             guard state.enemies[index].fireCooldownRemaining <= 0 else { continue }
 
@@ -730,10 +827,10 @@ public struct FlybyNighterGame: Equatable, Sendable {
         return projectile
     }
 
-    private mutating func fireIfReady() -> [GameEvent] {
+    private mutating func fireIfReady(direction: FireDirection) -> [GameEvent] {
         guard state.fireCooldownRemaining <= 0 else { return [] }
 
-        let projectiles = makePlayerProjectiles()
+        let projectiles = makePlayerProjectiles(direction: direction)
         state.projectiles.append(contentsOf: projectiles)
         state.fireCooldownRemaining = currentFireCooldown
         return [.playerFired(projectileCount: projectiles.count)]
@@ -743,20 +840,12 @@ public struct FlybyNighterGame: Equatable, Sendable {
         state.player.activePower?.kind == .rapid ? config.rapidFireCooldown : config.baseFireCooldown
     }
 
-    private mutating func makePlayerProjectiles() -> [ProjectileState] {
-        let origin = Vector2(x: state.player.position.x + 24, y: state.player.position.y)
-        let spreadVerticalSpeed = config.bulletSpeed * 0.25
-
-        let velocities: [Vector2]
-        if state.player.activePower?.kind == .spread {
-            velocities = [
-                Vector2(x: config.bulletSpeed, y: 0),
-                Vector2(x: config.bulletSpeed, y: spreadVerticalSpeed),
-                Vector2(x: config.bulletSpeed, y: -spreadVerticalSpeed)
-            ]
-        } else {
-            velocities = [Vector2(x: config.bulletSpeed, y: 0)]
-        }
+    private mutating func makePlayerProjectiles(direction: FireDirection) -> [ProjectileState] {
+        let axis = direction.vector
+        let origin = Vector2(x: state.player.position.x + axis.x * 24,
+                             y: state.player.position.y + axis.y * 24)
+        let velocities = direction.projectileVelocities(
+            speed: config.bulletSpeed, spread: state.player.activePower?.kind == .spread)
 
         return velocities.map { velocity in
             let projectile = ProjectileState(
@@ -789,15 +878,15 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
     }
 
-    private mutating func resolveCollisions() -> [GameEvent] {
+    private mutating func resolveCollisions(deltaTime: TimeInterval, previousPlayer: Vector2, previousEnemies: [Vector2], firstNewProjectileID: Int) -> [GameEvent] {
         guard state.runState == .playing else { return [] }
 
         var events: [GameEvent] = []
-        events.append(contentsOf: resolvePlayerProjectileHits())
+        events.append(contentsOf: resolvePlayerProjectileHits(deltaTime: deltaTime, previousEnemies: previousEnemies, firstNewProjectileID: firstNewProjectileID))
         guard state.runState == .playing else { return events }
-        events.append(contentsOf: resolveEnemyProjectileHits())
+        events.append(contentsOf: resolveEnemyProjectileHits(deltaTime: deltaTime, previousPlayer: previousPlayer, firstNewProjectileID: firstNewProjectileID))
         guard state.runState == .playing else { return events }
-        events.append(contentsOf: resolveEnemyBodyHits())
+        events.append(contentsOf: resolveEnemyBodyHits(previousPlayer: previousPlayer, previousEnemies: previousEnemies))
         guard state.runState == .playing else { return events }
         events.append(contentsOf: resolveGiftPickups())
         guard state.runState == .playing else { return events }
@@ -805,22 +894,25 @@ public struct FlybyNighterGame: Equatable, Sendable {
         return events
     }
 
-    private mutating func resolvePlayerProjectileHits() -> [GameEvent] {
+    private mutating func resolvePlayerProjectileHits(deltaTime: TimeInterval, previousEnemies: [Vector2], firstNewProjectileID: Int) -> [GameEvent] {
         var events: [GameEvent] = []
         var projectileIDsToRemove = Set<Int>()
 
         for projectile in state.projectiles where projectile.owner == .player {
-            guard let enemyIndex = state.enemies.firstIndex(where: { enemy in
-                enemy.isActive &&
-                !enemy.isRemoved &&
-                projectile.position.distanceSquared(to: enemy.position) <= pow(projectile.collisionRadius + enemy.collisionRadius, 2)
+            guard let enemyIndex = state.enemies.indices.first(where: { index in
+                let enemy = state.enemies[index]
+                guard enemy.isActive, !enemy.isRemoved else { return false }
+                return projectileHit(projectile, target: enemy.position,
+                    previousTarget: projectile.id >= firstNewProjectileID ? enemy.position : previousEnemies[index], radius: enemy.collisionRadius,
+                    deltaTime: deltaTime)
             }) else { continue }
 
             projectileIDsToRemove.insert(projectile.id)
             state.enemies[enemyIndex].hp -= projectile.damage
             if state.enemies[enemyIndex].hp <= 0 {
                 state.enemies[enemyIndex].isRemoved = true
-                state.score += config.enemyScore
+                state.enemies[enemyIndex].removalReason = .defeated
+                awardEnemy(encounter: encounterIndex(at: state.enemies[enemyIndex].spawnProgress))
                 events.append(.enemyRemoved(score: state.score))
             }
         }
@@ -832,12 +924,12 @@ public struct FlybyNighterGame: Equatable, Sendable {
         return events
     }
 
-    private mutating func resolveEnemyProjectileHits() -> [GameEvent] {
+    private mutating func resolveEnemyProjectileHits(deltaTime: TimeInterval, previousPlayer: Vector2, firstNewProjectileID: Int) -> [GameEvent] {
         var events: [GameEvent] = []
         var projectileIDsToRemove = Set<Int>()
 
         for projectile in state.projectiles where projectile.owner == .enemy {
-            let hitPlayer = projectile.position.distanceSquared(to: state.player.position) <= pow(projectile.collisionRadius + config.playerCollisionRadius, 2)
+            let hitPlayer = projectileHit(projectile, target: state.player.position, previousTarget: projectile.id >= firstNewProjectileID ? state.player.position : previousPlayer, radius: config.playerCollisionRadius, deltaTime: deltaTime)
             guard hitPlayer else { continue }
             projectileIDsToRemove.insert(projectile.id)
             events.append(contentsOf: applyDamage(from: .enemyBullet))
@@ -851,13 +943,19 @@ public struct FlybyNighterGame: Equatable, Sendable {
         return events
     }
 
-    private mutating func resolveEnemyBodyHits() -> [GameEvent] {
+    private mutating func resolveEnemyBodyHits(previousPlayer: Vector2, previousEnemies: [Vector2]) -> [GameEvent] {
         var events: [GameEvent] = []
 
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
-            let hitPlayer = state.enemies[index].position.distanceSquared(to: state.player.position) <= pow(state.enemies[index].collisionRadius + config.playerCollisionRadius, 2)
+            let enemy = state.enemies[index]
+            let radius = enemy.collisionRadius + config.playerCollisionRadius
+            let hitPlayer = config.encounterStarts.isEmpty
+                ? enemy.position.distanceSquared(to: state.player.position) <= radius * radius
+                : Vector2.sweptCircleHit(from: previousEnemies[index], to: enemy.position,
+                    targetFrom: previousPlayer, targetTo: state.player.position, radius: radius)
             guard hitPlayer else { continue }
             state.enemies[index].isRemoved = true
+            state.enemies[index].removalReason = .collision
             events.append(contentsOf: applyDamage(from: .enemyCollision))
             if state.runState != .playing { break }
         }
@@ -865,15 +963,28 @@ public struct FlybyNighterGame: Equatable, Sendable {
         return events
     }
 
+    private func projectileHit(_ projectile: ProjectileState, target: Vector2,
+                               previousTarget: Vector2, radius: Double,
+                               deltaTime: TimeInterval) -> Bool {
+        let combined = projectile.collisionRadius + radius
+        guard !config.encounterStarts.isEmpty else {
+            return projectile.position.distanceSquared(to: target) <= combined * combined
+        }
+        let start = Vector2(x: projectile.position.x - projectile.velocity.x * deltaTime,
+                            y: projectile.position.y - projectile.velocity.y * deltaTime)
+        return Vector2.sweptCircleHit(from: start, to: projectile.position,
+                                     targetFrom: previousTarget, targetTo: target, radius: combined)
+    }
+
     private mutating func resolveGiftPickups() -> [GameEvent] {
         var events: [GameEvent] = []
 
-        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected {
+        for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected && !state.gifts[index].isExpired {
             let hitPlayer = state.gifts[index].position.distanceSquared(to: state.player.position) <= pow(state.gifts[index].collisionRadius + config.playerCollisionRadius, 2)
             guard hitPlayer else { continue }
             state.gifts[index].isCollected = true
             applyGiftEffect(state.gifts[index].kind)
-            state.score += config.giftScore
+            awardGift()
             events.append(.giftCollected(state.gifts[index].kind))
         }
 

@@ -5,10 +5,15 @@ on:
 
 jobs:
   test:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: swift --version
+      - name: Record runner and toolchain
+        run: |
+          sw_vers
+          uname -m
+          swift --version
+          xcodebuild -version
       - name: Validate package and tests
         run: |
           if ! make validate > validate.log 2>&1; then

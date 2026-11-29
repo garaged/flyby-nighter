@@ -1,6 +1,6 @@
 # Open Design Questions
 
-This file is the discussion backlog for turning proposed specs into accepted specs.
+This file preserves the original M0 discussion backlog. Rounds 2–7 are historical: decisions are recorded in ADR-0003 through ADR-0008 under decisions/. M9 accepted SPEC-0037–0041 extend the original forward-fire, three-hit and placeholder presentation decisions without retroactively changing M0. Final art/audio and later difficulty modes remain future milestone decisions. The active M9 implementation and validation are tracked in the milestone and M9-validation.md.
 
 ## Round 1: Platform and runtime
 

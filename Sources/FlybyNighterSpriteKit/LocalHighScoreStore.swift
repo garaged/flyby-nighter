@@ -15,15 +15,18 @@ public final class UserDefaultsHighScoreStore: LocalHighScoreStore {
 
     private let userDefaults: UserDefaults
     private let keyPrefix: String
+    private let scoringVersion: String?
 
     public init(
         userDefaults: UserDefaults? = nil,
-        keyPrefix: String = "flyby-nighter.best-score"
+        keyPrefix: String = "flyby-nighter.best-score",
+        scoringVersion: String? = nil
     ) {
         self.userDefaults = userDefaults
             ?? UserDefaults(suiteName: Self.defaultSuiteName)
             ?? .standard
         self.keyPrefix = keyPrefix
+        self.scoringVersion = scoringVersion
 
         if ProcessInfo.processInfo.arguments.contains("--reset-high-scores") {
             resetAll()
@@ -47,11 +50,21 @@ public final class UserDefaultsHighScoreStore: LocalHighScoreStore {
     public func resetAll() {
         for routeID in RouteID.allCases {
             userDefaults.removeObject(forKey: key(for: routeID))
+            userDefaults.removeObject(forKey: legacyKey(for: routeID))
         }
         _ = userDefaults.synchronize()
     }
 
-    private func key(for routeID: RouteID) -> String {
+    public func legacyBestScore(for routeID: RouteID) -> Int {
+        max(0, userDefaults.integer(forKey: legacyKey(for: routeID)))
+    }
+
+    private func legacyKey(for routeID: RouteID) -> String {
         "\(keyPrefix).\(routeID.rawValue)"
+    }
+
+    private func key(for routeID: RouteID) -> String {
+        guard let scoringVersion else { return legacyKey(for: routeID) }
+        return "\(keyPrefix).\(scoringVersion).\(routeID.rawValue)"
     }
 }

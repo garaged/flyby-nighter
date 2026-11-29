@@ -16,7 +16,7 @@ Deliver an original, immediately readable, mobile-first arcade shooter that rewa
 | M12 Progression | Reasons to return without grind | L: arcade/endless, difficulty, performance unlocks, medals, local stats, ship variants, challenges, achievements | Persistence migration and corruption tests, score integrity, progression reachability, replay sessions |
 | M13 Mobile UX | Comfortable play on real devices | L: touch precision, occlusion, adaptive layouts, orientation, haptics, controller support, settings, reduced motion, interruptions | iPhone/iPad physical matrix, macOS regression, accessibility and input tests |
 | M14 Audio | Cohesive original sound | L: soundtrack, route themes, enemy and weapon cues, ambience, independent music/SFX volume, mixing | Asset provenance, event mapping, mute/interruption/polyphony tests, listening sessions |
-| M15 Stabilization | Release-quality reliability | L: balancing, performance, frame pacing, memory, battery, audio latency, persistence and full regression | Measured budgets on named physical devices, no unresolved release blockers, reproducible RC evidence |
+| M15 Stabilization | Release-quality reliability | L: balancing, performance, frame pacing, memory, battery, audio latency, persistence and full regression | Measured budgets on named physical devices, including deferred M9 baseline/current frame-time and memory evidence; no unresolved release blockers, reproducible RC evidence |
 | M16 Public release | Approved 1.0.0 distribution | L: signing, TestFlight, metadata, screenshots, privacy/support, archive and submission | Signed archive, external beta acceptance, release checklist and explicit owner authorization |
 
 Dependencies: M9 establishes mechanics; M10 establishes asset grammar; M11 uses both; M12 builds on content and scoring; M13 validates the resulting experience (mobile smoke checks begin in M9); M14 uses stable event contracts; M15 verifies all; M16 distributes only after approval. Cross-cutting regressions are fixed in the milestone introducing them. Do not postpone basic mobile usability or performance until their named milestones.
@@ -46,3 +46,7 @@ Before each milestone, review current main, existing tests and prior decisions; 
 ## Experience narrative
 
 [Player experience narrative](player-experience.md) is the primary artifact for product discussion. Each milestone proposal must show the changes to the player journey before detailed technical scope is accepted. Trace accepted specs to experience IDs and use journey-based manual acceptance alongside automated evidence.
+
+## M9 closure note
+
+Owner accepted the 0.9.0 gameplay alpha with good playability, satisfactory qualitative performance/memory and feedback that the game remains simple. Named device/OS and numerical performance evidence are deferred to M15 (regression screening remains required in M10–M14). Preserve the accepted M9 control and gameplay contracts while improving presentation and content. See [M9 validation](../implementation/M9-validation.md).

@@ -92,7 +92,7 @@ public extension RouteID {
                     "Sector 06 Spine",
                     "Sector 07 Exit"
                 ],
-                config: .m1
+                config: M9Routes.config(for: .neonRift)
             )
         case .glassTide:
             return RouteDefinition(
@@ -109,7 +109,7 @@ public extension RouteID {
                     "Tide 07 Whiteout"
                 ],
                 hazardFamilies: [HazardFamilyID.glassShear.definition],
-                config: .m4GlassTide
+                config: M9Routes.config(for: .glassTide)
             )
         }
     }

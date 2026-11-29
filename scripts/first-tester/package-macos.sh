@@ -8,7 +8,7 @@ bundle_root=".build/first-tester"
 bundle_dir="$bundle_root/FlybyNighter-first-tester"
 manifest_file="$bundle_dir/MANIFEST.md"
 handoff_file="$bundle_dir/README-FIRST-TESTER.md"
-commit_sha="$(git rev-parse --short HEAD 2>/dev/null || printf 'unknown')"
+commit_sha="$(git rev-parse HEAD 2>/dev/null || printf 'unknown')"
 generated_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 printf '==> Preparing Flyby Nighter first-tester bundle\n'
@@ -26,30 +26,11 @@ fi
 
 cp "$binary_path" "$bundle_dir/FlybyNighterApp"
 
-cat > "$manifest_file" <<MANIFEST
-# Flyby Nighter First-Tester Manifest
+"$bundle_dir/FlybyNighterApp" --first-tester-manifest "$commit_sha" "$generated_at" > "$manifest_file"
 
-- Release identity: Flyby Nighter v0.8.0 (m8-dev) • first-tester
-- Feedback token: app=Flyby Nighter; version=0.8.0; build=m8-dev; channel=first-tester
-- Commit: $commit_sha
-- Generated at: $generated_at
-- Validation status: package-script-built-macos-executable
-
-## Validation commands
-
-- \`make validate\`: Run Swift package build, Swift tests, and iPhone/iPad Simulator build.
-- \`make run-macos\`: Launch the macOS first-tester shell.
-- \`make run-macos-reset\`: Launch with local high scores reset.
-- \`make run-macos-muted\`: Launch with audio disabled.
-
-## Distribution boundary
-
-M8 bundles are local development handoff artifacts only; they are not App Store, TestFlight, notarized, signed, telemetry-enabled, or public distribution artifacts.
-
-## Feedback categories
-
-blocker, regression, usability, visual, polish
-MANIFEST
+test -s "$manifest_file"
+grep -Fq -- "- Commit: $commit_sha" "$manifest_file"
+grep -Fq -- "- Validation status: package-script-built-macos-executable" "$manifest_file"
 
 cat > "$handoff_file" <<'HANDOFF'
 # Flyby Nighter First-Tester Handoff
@@ -76,9 +57,10 @@ make run-macos-muted
 
 1. Title screen readability.
 2. Route selection between Neon Rift and Glass Tide.
-3. Movement, firing, gifts, hazards, scoring, and best scores.
-4. Reset and muted playtest workflows.
-5. Result screen replay/change-route guidance.
+3. Move with WASD/arrows, fire with Space, aim with I/J/K/L; verify neutral forward and release fallback.
+4. Test attack warnings, gifts, three-hit recovery, streak scoring and both route completions.
+5. Reset and muted playtest workflows.
+6. Result screen replay/change-route guidance and separate legacy records.
 
 ## Feedback template
 
