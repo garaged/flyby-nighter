@@ -85,7 +85,7 @@ public struct FirstTesterBuildPlan: Equatable, Sendable {
         bundleDirectoryName: "FlybyNighter-first-tester",
         manifestFileName: "MANIFEST.md",
         handoffFileName: "README-FIRST-TESTER.md",
-        distributionBoundary: "M8 bundles are local development handoff artifacts only; they are not App Store, TestFlight, notarized, signed, telemetry-enabled, or public distribution artifacts.",
+        distributionBoundary: "First-tester bundles are local development handoff artifacts only; they are not App Store, TestFlight, notarized, signed, telemetry-enabled, or public distribution artifacts.",
         feedbackCategories: ["blocker", "regression", "usability", "visual", "polish"]
     )
 
