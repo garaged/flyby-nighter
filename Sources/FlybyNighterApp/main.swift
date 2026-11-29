@@ -2,6 +2,7 @@
 import AppKit
 import SpriteKit
 import FlybyNighterSpriteKit
+import FlybyNighterCore
 
 final class FlybyNighterAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var window: NSWindow?
@@ -70,12 +71,20 @@ final class FlybyNighterAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
     }
 }
 
-let application = NSApplication.shared
-let delegate = FlybyNighterAppDelegate()
-application.delegate = delegate
-application.setActivationPolicy(.regular)
-application.activate(ignoringOtherApps: true)
-application.run()
+// The packaging script uses the same manifest generator as the game identity.
+let arguments = CommandLine.arguments
+if arguments.count == 4, arguments[1] == "--first-tester-manifest" {
+    print(FirstTesterBuildPlan.current.manifest(
+        commitSHA: arguments[2], generatedAt: arguments[3],
+        validationStatus: "package-script-built-macos-executable"))
+} else {
+    let application = NSApplication.shared
+    let delegate = FlybyNighterAppDelegate()
+    application.delegate = delegate
+    application.setActivationPolicy(.regular)
+    application.activate(ignoringOtherApps: true)
+    application.run()
+}
 #else
 import Foundation
 print("FlybyNighterApp is only supported on macOS in this slice.")
