@@ -5,14 +5,30 @@ struct ArcadeLayout: Equatable {
     let width: Double
     let height: Double
     var margin: Double { min(16, width * 0.04) }
-    var hudHeight: Double { min(80, height * 0.23) }
+    var compact: Bool { width < 450 || height < 450 }
+    var hudHeight: Double { min(compact ? 64 : 76, height * 0.23) }
     var usableHeight: Double { max(1, height - hudHeight) }
     var fieldScale: Double { max(0.001, min(width / 400, usableHeight / 600)) }
     var fieldX: Double { (width - 400 * fieldScale) / 2 }
     var fieldY: Double { (usableHeight - 600 * fieldScale) / 2 }
     var progressWidth: Double { max(1, width - margin * 2) }
-    var compact: Bool { width < 450 || height < 450 }
-    var titleFont: Double { min(36, max(18, min(width * 0.08, height * 0.10))) }
+    var titleFont: Double { min(36, max(16, min(width * 0.08, height * 0.10))) }
     var bodyFont: Double { compact ? 12 : 15 }
     var overlayWidth: Double { max(1, min(width - margin * 2, 620)) }
+    var overlayHeight: Double { max(1, min(height - 20, 360)) }
+    var hudRow: Double { min(compact ? 14 : 18, max(1, (hudHeight - 12) / 3)) }
+    var hudLeftWidth: Double { max(1, progressWidth * 0.62 - 6) }
+    var hudRightWidth: Double { max(1, progressWidth - hudLeftWidth - 12) }
+
+    // Overlay slots in centered coordinates. These slots are shared by placement
+    // and text fitting so dynamic score strings cannot cover the next action.
+    var titleY: Double { overlayHeight * 0.32 }
+    var previewY: Double { overlayHeight * 0.44 }
+    var routeY: Double { overlayHeight * 0.16 }
+    var detailsTop: Double { overlayHeight * 0.06 }
+    var actionY: Double { -overlayHeight * 0.22 }
+    var actionHeight: Double { min(36, overlayHeight * 0.13) }
+    var detailsHeight: Double { max(1, detailsTop - actionY - actionHeight / 2 - 5) }
+    var instructionTop: Double { actionY - actionHeight / 2 - 7 }
+    var instructionHeight: Double { max(1, instructionTop + overlayHeight / 2 - 7) }
 }

@@ -28,7 +28,7 @@ public final class FlybyNighterScene: SKScene {
     private let routeBackdropNode = RouteBackdropNode()
     private let playfieldLayer = SKNode()
     private let worldLayer = SKNode()
-    private let feedbackLayer = SKNode()
+    private let feedbackLayer = ArcadeFeedbackLayer()
     private let obstacleLayer = SKNode()
     private let giftLayer = SKNode()
     private let enemyLayer = SKNode()
@@ -270,7 +270,7 @@ public final class FlybyNighterScene: SKScene {
         giftNodes.clear()
         obstacleNodes.clear()
         projectileNodes.clear()
-        feedbackLayer.removeAllChildren()
+        feedbackLayer.clear()
         worldLayer.removeAction(forKey: "cameraImpulse")
         worldLayer.position = .zero
     }
@@ -342,7 +342,7 @@ public final class FlybyNighterScene: SKScene {
         instructionLabel.horizontalAlignmentMode = .center
         instructionLabel.verticalAlignmentMode = .top
         instructionLabel.fontColor = ArcadeColor.secondary.color
-        instructionLabel.numberOfLines = 3
+        instructionLabel.numberOfLines = 4
         addChild(instructionLabel)
         for label in [titleLabel, routeLabel, resultLabel, instructionLabel] { label.zPosition = 21 }
         actionBackplate.fillColor = ArcadeColor.player.color
@@ -381,7 +381,7 @@ public final class FlybyNighterScene: SKScene {
         let top = size.height - 8
         hudBackplate.path = CGPath(rect: CGRect(x: 0, y: size.height - CGFloat(l.hudHeight),
                                                 width: size.width, height: CGFloat(l.hudHeight)), transform: nil)
-        let row: CGFloat = min(18, CGFloat(l.hudHeight) / 4)
+        let row = CGFloat(l.hudRow)
         hudLabel.position = CGPoint(x: margin, y: top)
         powerLabel.position = CGPoint(x: margin, y: top - row)
         segmentLabel.horizontalAlignmentMode = .right
@@ -398,24 +398,24 @@ public final class FlybyNighterScene: SKScene {
         progressFillNode.position = progressTrackNode.position
         let centerX = size.width / 2
         let centerY = size.height / 2
-        let panelHeight = min(size.height - 20, 360)
+        let panelHeight = CGFloat(l.overlayHeight)
         let panelWidth = CGFloat(l.overlayWidth)
         overlayBackplate.position = CGPoint(x: centerX, y: centerY)
         overlayBackplate.path = CGPath(roundedRect: CGRect(x: -panelWidth / 2, y: -panelHeight / 2,
             width: panelWidth, height: panelHeight), cornerWidth: 14, cornerHeight: 14, transform: nil)
         titleLabel.fontSize = CGFloat(l.titleFont)
-        titleLabel.position = CGPoint(x: centerX, y: centerY + panelHeight * 0.36)
-        previewShip.position = CGPoint(x: centerX, y: centerY + panelHeight * 0.46)
+        titleLabel.position = CGPoint(x: centerX, y: centerY + CGFloat(l.titleY))
+        previewShip.position = CGPoint(x: centerX, y: centerY + CGFloat(l.previewY))
         previewShip.setScale(l.compact ? 0.55 : 0.8)
         routeLabel.fontSize = l.compact ? 14 : 18
-        routeLabel.position = CGPoint(x: centerX, y: centerY + panelHeight * 0.21)
-        resultLabel.position = CGPoint(x: centerX, y: centerY + panelHeight * 0.10)
+        routeLabel.position = CGPoint(x: centerX, y: centerY + CGFloat(l.routeY))
+        resultLabel.position = CGPoint(x: centerX, y: centerY + CGFloat(l.detailsTop))
         resultLabel.fontSize = CGFloat(l.bodyFont)
         resultLabel.preferredMaxLayoutWidth = max(1, panelWidth - 28)
-        actionBackplate.position = CGPoint(x: centerX, y: centerY - panelHeight * 0.22)
-        actionBackplate.path = CGPath(roundedRect: CGRect(x: -min(72, panelWidth * 0.13), y: -18, width: min(144, panelWidth * 0.26), height: 36), cornerWidth: 9, cornerHeight: 9, transform: nil)
+        actionBackplate.position = CGPoint(x: centerX, y: centerY + CGFloat(l.actionY))
+        actionBackplate.path = CGPath(roundedRect: CGRect(x: -min(72, panelWidth * 0.13), y: -CGFloat(l.actionHeight) / 2, width: min(144, panelWidth * 0.26), height: CGFloat(l.actionHeight)), cornerWidth: 9, cornerHeight: 9, transform: nil)
         actionLabel.position = actionBackplate.position
-        instructionLabel.position = CGPoint(x: centerX, y: centerY - panelHeight * 0.33)
+        instructionLabel.position = CGPoint(x: centerX, y: centerY + CGFloat(l.instructionTop))
         instructionLabel.fontSize = l.compact ? 11 : 13
         instructionLabel.preferredMaxLayoutWidth = max(1, panelWidth - 28)
     }
@@ -475,13 +475,13 @@ public final class FlybyNighterScene: SKScene {
     }
 
     private func flashOverlay(color: SKColor, alpha: CGFloat, duration: TimeInterval) {
-        trimFeedbackNodes()
         let node = SKShapeNode(rectOf: size)
+        node.name = "flash"
         node.position = CGPoint(x: size.width / 2, y: size.height / 2)
         node.fillColor = color
         node.strokeColor = .clear
         node.alpha = reducedMotion ? min(alpha, 0.035) : min(alpha, 0.08)
-        feedbackLayer.addChild(node)
+        feedbackLayer.present(node, replacingNamed: true)
         node.run(.sequence([.fadeOut(withDuration: duration), .removeFromParent()]))
     }
 
@@ -491,14 +491,13 @@ public final class FlybyNighterScene: SKScene {
         radius: CGFloat,
         duration: TimeInterval
     ) {
-        trimFeedbackNodes()
         let node = SKShapeNode(circleOfRadius: radius)
         node.position = convert(position, from: worldLayer)
         node.setScale(playfieldLayer.xScale)
         node.fillColor = .clear
         node.strokeColor = color
         node.lineWidth = 2
-        feedbackLayer.addChild(node)
+        feedbackLayer.present(node)
         node.run(
             .sequence([
                 .group([
@@ -534,12 +533,6 @@ public final class FlybyNighterScene: SKScene {
             ]),
             withKey: "cameraImpulse"
         )
-    }
-
-    private func trimFeedbackNodes() {
-        while feedbackLayer.children.count >= 12 {
-            feedbackLayer.children.first?.removeFromParent()
-        }
     }
 
     private func render() {
@@ -584,6 +577,23 @@ public final class FlybyNighterScene: SKScene {
         progressLabel.isHidden = game.state.runState != .playing
         segmentLabel.text = routeSelection.segmentName(at: progress)
         segmentLabel.isHidden = game.state.runState != .playing
+        let l = layout
+        let font: CGFloat = l.compact ? 11 : 14
+        for label in [hudLabel, powerLabel, streakLabel] {
+            fit(label, font: font, width: CGFloat(l.hudLeftWidth), height: CGFloat(l.hudRow))
+        }
+        for label in [segmentLabel, progressLabel] {
+            fit(label, font: font, width: CGFloat(l.hudRightWidth), height: CGFloat(l.hudRow))
+        }
+    }
+
+    // The text remains authoritative; scale only the visual representation.
+    private func fit(_ label: SKLabelNode, font: CGFloat, width: CGFloat, height: CGFloat) {
+        label.fontSize = font
+        label.setScale(1)
+        let frame = label.frame
+        let factor = min(1, min(width / max(1, frame.width), height / max(1, frame.height)))
+        label.setScale(max(0.01, factor))
     }
 
     private func renderPlayer() {
@@ -645,7 +655,7 @@ public final class FlybyNighterScene: SKScene {
     }
 
     private var titleInstructionText: String {
-        "Select: sides or ←/→/1/2 • Play: center or Return\nMove: drag / WASD • Fire: hold / Space\nAim: second finger / IJKL • Reset/mute: launch flags"
+        "Select: sides or ←/→/1/2 • Play: center or Return\nMove: drag / WASD • Fire: hold / Space\nAim: second finger / IJKL\n--reset-high-scores • --mute-audio"
     }
 
     private func renderEnemies() {
@@ -674,8 +684,9 @@ public final class FlybyNighterScene: SKScene {
                 node.strokeColor = ArcadeColor.hostile.color
                 node.lineWidth = 2
             } else {
-                let dangerous = obstacle.isDangerous(elapsedTime: time)
-                let warning = obstacle.isWarning(elapsedTime: time)
+                let phase = GateVisualPhase(obstacle: obstacle, elapsedTime: time)
+                let dangerous = phase == .dangerous
+                let warning = phase == .warning
                 node.fillColor = dangerous ? ArcadeColor.danger.color.withAlphaComponent(0.48) : .clear
                 node.strokeColor = dangerous ? ArcadeColor.danger.color :
                     (warning || shearIDs.contains(obstacle.id) ? ArcadeColor.warning.color : ArcadeColor.player.color)
@@ -722,6 +733,11 @@ public final class FlybyNighterScene: SKScene {
             routeLabel.text = "‹  \(selectedRouteDisplayName)  ›"
             resultLabel.text = "Score \(game.state.score)  •  Best \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
             instructionLabel.text = "Side tap/click or ←/→: change route\nCenter tap/click or Return: retry"
+        }
+        if game.state.runState != .playing {
+            let l = layout
+            fit(resultLabel, font: CGFloat(l.bodyFont), width: CGFloat(l.overlayWidth - 28), height: CGFloat(l.detailsHeight))
+            fit(instructionLabel, font: l.compact ? 11 : 13, width: CGFloat(l.overlayWidth - 28), height: CGFloat(l.instructionHeight))
         }
     }
 
