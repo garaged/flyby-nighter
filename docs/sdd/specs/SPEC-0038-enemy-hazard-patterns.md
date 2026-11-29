@@ -1,6 +1,6 @@
 # SPEC-0038 — Enemy patterns and environmental interactions
 
-Status: Accepted — owner approved full M9 proposal
+Status: Implemented — automated and owner-reported functional acceptance passed
 Milestone: M9
 Intent: EXP-02, EXP-03. Recognize danger, choose a response and learn from mistakes.
 
@@ -12,3 +12,7 @@ Intent: EXP-02, EXP-03. Recognize danger, choose a response and learn from mista
 ## Acceptance and tests
 
 R1–R3: simulation verifies phase/event order, collision timing, spawn and despawn, distinct movement patterns, no invisible hits and bounded entities; verify high-speed crossing collisions with swept tests or a documented equivalent. R4: full authored route runs with fixed input fixtures, including success, loss, gift opportunities and timing variation at adapter boundary. Manual: player identifies cues, can describe a counter, and distinguishes both routes. Visual warnings must not rely exclusively on color.
+
+## Validation evidence
+
+Candidate d22e2ea2329f773b876cda1429b6b9e532d267bc: CI 46209650210 and Mobile CI 46209650217 passed. Owner reported all manual checks passed on November 28, 2026, including groups B and C. See [M9 validation record](../../implementation/M9-validation.md) for exact results and limitations. Functional acceptance recorded as reported; integration evidence metadata is tracked under SPEC-0041.
