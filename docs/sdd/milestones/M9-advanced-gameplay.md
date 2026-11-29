@@ -1,6 +1,6 @@
 # M9 — Advanced gameplay and combat
 
-Status: Validation Pending — 25/25 manual checks passed; evidence metadata and closure gates pending
+Status: Completed — owner accepted alpha and authorized merge; closure CI gate applies
 Baseline: M8 game / main 14d65fd1d90878b7a5ac05cef8d78be4853a1734 (roadmap merged).
 Target: 0.9.0 gameplay alpha.
 
@@ -53,4 +53,4 @@ Use [the player experience narrative](../player-experience.md), especially EXP-0
 
 ## Baseline progress
 
-Gameplay implementation and alpha packaging passed both workflows at d22e2ea2329f773b876cda1429b6b9e532d267bc. Owner reported 25/25 manual checks passed on November 28, 2026. Functional specs 0037–0040 are Implemented; SPEC-0041 remains Validation Pending for evidence metadata, measured performance/replay observations and closure-head CI. See [M9 validation record](../../implementation/M9-validation.md). No merge authorized.
+Gameplay implementation and alpha packaging passed both workflows at d22e2ea2329f773b876cda1429b6b9e532d267bc. Owner reported 25/25 manual checks passed on November 28, 2026. All five specs are Implemented with owner acceptance. Exact tested checkout SHA confirmed. Qualitative feedback: performance/memory fine, fun enough, simple but good playability. Quantitative profiling and named device metadata deferred to M15 as documented in [M9 validation record](../../implementation/M9-validation.md). Owner authorized merge; fresh closure-head CI required.

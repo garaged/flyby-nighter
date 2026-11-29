@@ -16,7 +16,7 @@ Start here:
 
 ## Current target
 
-M8 is merged and validated (0.8.0). M9 advanced gameplay and combat is in development on its milestone branch: 0.9.0 gameplay alpha candidate, automated alpha validation and 25/25 owner-reported manual gameplay checks passed; integration evidence metadata, final closure-head checks and merge pending.
+M9 advanced gameplay and combat (0.9.0 gameplay alpha) passed automated and owner-reported manual acceptance. Quantitative performance profiling is tracked for M15; next target is M10 professional visual redesign.
 
 - [Development roadmap M9–M16](docs/sdd/roadmap.md)
 - [Engineering contract](docs/sdd/engineering-contract.md)

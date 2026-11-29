@@ -1,6 +1,6 @@
 # SPEC-0041 — Gameplay integration and acceptance
 
-Status: Validation Pending — gameplay acceptance passed; integration evidence metadata pending
+Status: Implemented — owner accepted alpha; documented evidence deferral
 Milestone: M9
 Intent: EXP-01–04, EXP-07; prove the actual game experience, not merely individual algorithms.
 
@@ -16,4 +16,4 @@ R1: tick/adapter and collision boundary tests; R2: integration/replay fixtures; 
 
 ## Validation evidence
 
-Candidate d22e2ea2329f773b876cda1429b6b9e532d267bc: CI 46209650210 and Mobile CI 46209650217 passed. Owner reported all manual checks passed on November 28, 2026, including groups A–E. See [M9 validation record](../../implementation/M9-validation.md) for exact results and limitations. Actual tested checkout SHA, named device/OS and measured performance evidence and explicit replay impressions remain outstanding; no quantitative performance or additional manual checks are inferred.
+Candidate d22e2ea2329f773b876cda1429b6b9e532d267bc: CI 46209650210 and Mobile CI 46209650217 passed. Owner reported all manual checks passed on November 28, 2026, including groups A–E. See [M9 validation record](../../implementation/M9-validation.md) for exact results and limitations. Owner confirmed the exact checkout SHA, reported satisfactory performance/memory and good playability despite simplicity, and authorized merge. Named device/OS and quantitative performance evidence are deferred to M15 as a documented closure exception; M10 onward must screen regressions. No numeric performance or explicit voluntary-replay result is claimed.

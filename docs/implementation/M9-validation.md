@@ -1,7 +1,7 @@
 # M9 — implementation and validation record
 
-Status: Gameplay alpha CI passed and owner reported all 25 manual gameplay checks passed on 2026-11-28. Integration evidence metadata remains outstanding; merge not authorized.
-Owner accepted the full proposed M9 experience before implementation. Version 0.9.0 (m9-dev) is the local gameplay alpha candidate; mobile marketing version 0.9.0, build 2. Manual gameplay acceptance reported; no merge or distribution has occurred.
+Status: Owner accepted M9 gameplay alpha and authorized merge on 2026-11-28; closure-head CI required.
+Owner accepted the full proposed M9 experience before implementation. Version 0.9.0 (m9-dev) is the local gameplay alpha candidate; mobile marketing version 0.9.0, build 2. Manual gameplay acceptance confirmed; no external distribution.
 
 ## Implemented changes and verification coverage
 
@@ -42,7 +42,7 @@ Do not begin formal manual acceptance until automated build/tests succeed. Use X
 
 ## Manual gameplay acceptance — 2026-11-28
 
-Owner supplied the following 25/25 PASS checklist in response to the alpha handoff for candidate `d22e2ea2329f773b876cda1429b6b9e532d267bc`. That SHA is the referenced candidate, not an independently supplied local checkout SHA. Results are owner-reported, not agent-executed physical tests.
+Owner supplied the following 25/25 PASS checklist in response to the alpha handoff for candidate `d22e2ea2329f773b876cda1429b6b9e532d267bc`. Owner subsequently supplied `git rev-parse HEAD` confirming this exact tested SHA. Results are owner-reported, not agent-executed physical tests.
 
 ### A — Controls and responsiveness
 - PASS: Movement feels natural and responsive.
@@ -79,6 +79,10 @@ Owner supplied the following 25/25 PASS checklist in response to the alpha hando
 - PASS: Gameplay remains smooth without noticeable delays.
 - PASS: Record device performance and memory observations.
 
-## Evidence limitations and closure
+## Final owner feedback and closure decision
 
-The checklist establishes positive qualitative gameplay and device acceptance, including perceived responsiveness, route distinction and appropriate challenge. No failures were reported. The actual tested checkout SHA, device models/OS versions, per-device results, baseline/current frame-time and memory observations or measurements, and explicit voluntary-replay impressions were not included in the submitted checklist. E5 is recorded exactly as reported, not interpreted as supplied numerical performance data. No quantitative improvement, performance budget, additional unlisted checks or enjoyment score is claimed. SPEC-0041/R4 requires measured baseline/current evidence; R5 requires qualitative replay observations. Integration closure remains Validation Pending until these details are recorded or the owner explicitly approves a documented deferral of the unmet evidence requirements. No gameplay change is made by this documentation update. Fresh exact-head CI and explicit merge authorization remain required. Public distribution and final art remain out of scope.
+Tested checkout SHA confirmed by owner: `d22e2ea2329f773b876cda1429b6b9e532d267bc`.
+
+Owner feedback (2026-11-28): performance and memory are fine in this version; playing is fun enough, still very simple, but playability is quite good. Owner instructed us to merge and continue with M10. This supports the qualitative alpha acceptance, not a claim of measured improvement or an explicit desire to replay.
+
+The owner did not supply device models/OS versions or numerical baseline/current frame time and memory data. Given the explicit instruction to close M9 after the outstanding evidence discussion, the closure decision is to accept the qualitative evidence for this development alpha and transfer quantitative profiling and named device evidence to M15, with regression screening in M10 onward. This is a documented interpretation of the merge instruction, not a claim that measurements were performed. No critical gameplay issue was reported. The simple experience is a product observation to address through the planned visual and content milestones. No production code changed after the manually tested candidate; closure-head CI must pass before merge. No external distribution.
