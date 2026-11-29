@@ -1,6 +1,6 @@
 # SPEC-0044 — Route environments and parallax
 
-Status: Proposed
+Status: Accepted — owner approved M10 as one batch on 2026-11-28
 Milestone: M10
 Intent: EXP-05, EXP-07.
 

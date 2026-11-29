@@ -1,6 +1,6 @@
 # M10 — Professional visual redesign
 
-Status: Proposed detailed visual direction; roadmap approved, owner authorized starting M10.
+Status: Accepted — owner approved M10 as one batch on 2026-11-28
 Baseline: merged M9, f1620f477f1a37b337b668d8a92ba6fe7f8bf64c, version 0.9.0 (m9-dev).
 Target: 0.10.0 visual alpha after validated implementation; no automatic release or distribution.
 
@@ -33,4 +33,4 @@ Modern illustrated 2.5D industrial science-fiction arcade art: dark layered corr
 
 ## Gates
 
-No simulation rule, encounter placement, score policy, difficulty or control change without separate accepted intent. The previous M9 gameplay acceptance remains the regression floor. All specs remain Proposed until the owner approves the experience direction and scope. Art assets must be reviewed before integration; approval of a concept is not automatically approval of arbitrary external assets. One branch/PR, meaningful batches, no per-file technical approval. Full CI and Mobile CI on exact head, physical-device experience acceptance, named evidence and explicit merge authorization. M9's quantitative performance deferral remains tracked in M15; M10 must screen for visual performance regressions and record observations, not claim unmeasured gains.
+No simulation rule, encounter placement, score policy, difficulty or control change without separate accepted intent. The previous M9 gameplay acceptance remains the regression floor. Owner accepted the experience direction and all six detailed contracts on 2026-11-28. Art assets must be reviewed before integration; approval of a concept is not automatically approval of arbitrary external assets. One branch/PR, meaningful batches, no per-file technical approval. Full CI and Mobile CI on exact head, physical-device experience acceptance, named evidence and explicit merge authorization. M9's quantitative performance deferral remains tracked in M15; M10 must screen for visual performance regressions and record observations, not claim unmeasured gains.

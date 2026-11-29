@@ -1,6 +1,6 @@
 # SPEC-0043 — Entity art and state readability
 
-Status: Proposed
+Status: Accepted — owner approved M10 as one batch on 2026-11-28
 Milestone: M10
 Intent: EXP-02, EXP-07.
 

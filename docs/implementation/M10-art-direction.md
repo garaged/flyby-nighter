@@ -1,6 +1,6 @@
 # M10 — art direction and player experience proposal
 
-Status: Proposed for one product review. No final artwork or production change yet.
+Status: Accepted — owner approved M10 as one batch on 2026-11-28
 
 ## Experience walkthrough
 
@@ -27,4 +27,4 @@ The current scene uses primitive SKShapeNode silhouettes, unfilled/filled rectan
 
 ## Decisions for owner
 
-Recommend this single cohesive industrial illustrated/vector direction, not nostalgic pixel art or photorealism. Recommend keeping M9 gameplay unchanged, making the two routes visually distinct, and introducing a professional HUD/title/results/icon as one milestone. M10 is not a content expansion. Once this direction is approved, the agent can autonomously implement technical details and present cohesive original asset previews for review before final integration.
+Recommend this single cohesive industrial illustrated/vector direction, not nostalgic pixel art or photorealism. Recommend keeping M9 gameplay unchanged, making the two routes visually distinct, and introducing a professional HUD/title/results/icon as one milestone. M10 is not a content expansion. Direction accepted by owner; technical implementation authorized. Final original asset previews remain a separate review before final integration.

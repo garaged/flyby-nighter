@@ -1,6 +1,6 @@
 # SPEC-0045 — Combat animation and feedback
 
-Status: Proposed
+Status: Accepted — owner approved M10 as one batch on 2026-11-28
 Milestone: M10
 Intent: EXP-02, EXP-03, EXP-04, EXP-07.
 

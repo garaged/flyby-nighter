@@ -1,6 +1,6 @@
 # SPEC-0046 — HUD, menus, icon and launch
 
-Status: Proposed
+Status: Accepted — owner approved M10 as one batch on 2026-11-28
 Milestone: M10
 Intent: EXP-01, EXP-03, EXP-04, EXP-07, EXP-08.
 

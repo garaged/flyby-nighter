@@ -1,6 +1,6 @@
 # SPEC-0047 — Rendering architecture, asset pipeline and acceptance
 
-Status: Proposed
+Status: Accepted — owner approved M10 as one batch on 2026-11-28
 Milestone: M10
 Intent: EXP-07, EXP-08 and supporting engineering intent.
 

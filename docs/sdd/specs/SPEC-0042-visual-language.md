@@ -1,6 +1,6 @@
 # SPEC-0042 — Visual language and semantic palette
 
-Status: Proposed
+Status: Accepted — owner approved M10 as one batch on 2026-11-28
 Milestone: M10
 Intent: EXP-01, EXP-02, EXP-07.
 
