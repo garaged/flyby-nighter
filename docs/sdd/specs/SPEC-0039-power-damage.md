@@ -1,6 +1,6 @@
 # SPEC-0039 — Power interactions and damage
 
-Status: Accepted — owner approved full M9 proposal
+Status: Implemented — automated and owner-reported functional acceptance passed
 Milestone: M9
 Intent: EXP-02, EXP-03. Power gifts create clear tactical choices, damage is fair and recoverable.
 
@@ -12,3 +12,7 @@ Intent: EXP-02, EXP-03. Power gifts create clear tactical choices, damage is fai
 ## Acceptance and tests
 
 R1: overlap/refresh/replace/expiry/shield cap and duplicate pickup tests. R2–R3: simultaneous hits, shield absorption, expiry boundary, fatal hit versus completion, terminal freeze and collision ordering scenarios. R4: adapter event mapping and device playtest; player can tell which gift is active and why damage was absorbed or applied. Retain current three-hit learning philosophy.
+
+## Validation evidence
+
+Candidate d22e2ea2329f773b876cda1429b6b9e532d267bc: CI 46209650210 and Mobile CI 46209650217 passed. Owner reported all manual checks passed on November 28, 2026, including groups B. See [M9 validation record](../../implementation/M9-validation.md) for exact results and limitations. Functional acceptance recorded as reported; integration evidence metadata is tracked under SPEC-0041.
