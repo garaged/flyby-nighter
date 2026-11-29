@@ -20,8 +20,8 @@ public struct ReleaseIdentity: Equatable, Sendable {
 
     public static let firstTester = ReleaseIdentity(
         appName: "Flyby Nighter",
-        version: "0.9.0",
-        build: "m9-dev",
+        version: "0.10.0",
+        build: "m10-dev",
         channel: "first-tester"
     )
 

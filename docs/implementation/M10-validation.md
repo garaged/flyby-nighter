@@ -1,6 +1,6 @@
 # M10 — implementation and validation record
 
-Status: Visual implementation in progress; first integrated candidate passed CI. Original asset review and physical device acceptance pending.
+Status: Visual alpha candidate implemented; prior integrated and native-export CI passed. Fresh final-head verification and physical-device acceptance pending.
 
 Baseline: M9 merged `f1620f477f1a37b337b668d8a92ba6fe7f8bf64c`. Owner accepted M10 on 2026-11-28. No change to M9 simulation, routes, scoring or input contracts is intended.
 
@@ -12,19 +12,19 @@ Baseline: M9 merged `f1620f477f1a37b337b668d8a92ba6fe7f8bf64c`. Owner accepted M
 | SPEC-0043 | Original layered vector player, three enemy silhouettes, gift symbols, projectile forms, obstacle patterns, shield/recovery/telegraph state | Art approval and geometry/readability review |
 | SPEC-0044 | Distinct retained industrial/glass backgrounds, three parallax layers, progress/resize handling, reduced motion | Device screenshot and motion review |
 | SPEC-0045 | Bounded existing feedback, localized damage/defeat cues, directional muzzle, reduced camera motion, shield/power feedback | Actual dense-combat review; further polish and effect lifecycle tests as needed |
-| SPEC-0046 | Responsive layout model, opaque HUD and result/title panel, Play/Replay/Retry affordance, candidate original icon SVG | Final icon approval/export/catalog and launch integration; verify compact HUD text and safe-area behavior |
-| SPEC-0047 | Retained ID-based entity reconciliation, original asset source inventory, palette/layout/lifecycle tests | Full asset validation, screenshot matrix, exact final CI, physical acceptance |
+| SPEC-0046 | Responsive layout model, opaque HUD and result/title panel, Play/Replay/Retry affordance, candidate original icon SVG | Icon and launch integrated; verify actual appearance, compact HUD text and safe-area behavior |
+| SPEC-0047 | Retained ID-based entity reconciliation, original asset source inventory, palette/layout/lifecycle tests | Asset checksum and format validation added; screenshot matrix, exact final CI, physical acceptance |
 
 ## Automated evidence
 
 - `8bbe2973160ed277b07f7a8818e3302733ef7ec5`: CI [46216904339](https://github.com/garaged/flyby-nighter/actions/runs/46216904339) and Mobile CI [46216904357](https://github.com/garaged/flyby-nighter/actions/runs/46216904357) passed. Includes first integrated art, retained nodes, parallax, adaptive layout and reduced motion.
 - `f668107213ea07fb5005f233b9c624d5932fb519`: additional feedback, title actions and icon source committed; CI [46217035997](https://github.com/garaged/flyby-nighter/actions/runs/46217035997) and Mobile CI [46217035959](https://github.com/garaged/flyby-nighter/actions/runs/46217035959) were in progress at last observation. No pass claimed.
 - Existing M9 core suite remains required, including both route completion witnesses.
-- Version remains 0.9.0 until visual alpha candidate is verified. No distribution changes.
+- Version 0.10.0/m10-dev and mobile build 3 selected for the local visual alpha; no distribution changes. Fresh checks required.
 
 ## Remaining engineering work
 
-Review the visual draft on target devices; refine small-screen text/layout and collision-footprint clarity, add targeted state/effect regression tests, review original asset candidates, export and integrate approved icon and launch treatment, verify package and capture actual screenshots. Record final SHA and device/OS. Compare frame pacing/memory against equivalent M9 runs; formal quantitative profiling remains tracked in M15, but noticeable regressions must be addressed now. Do not infer visual quality or actual device performance from CI.
+Review the visual alpha on target devices; targeted state/effect/layout regression tests, approved icon export/catalog and launch integration are committed. Verify exact final head and package; capture actual screenshots and inspect collision-footprint clarity and compact layouts. Record final SHA and device/OS. Compare frame pacing/memory against equivalent M9 runs; formal quantitative profiling remains tracked in M15, but noticeable regressions must be addressed now. Do not infer visual quality or actual device performance from CI.
 
 ## Proposed consolidated manual matrix (not executed)
 
@@ -37,4 +37,10 @@ Review the visual draft on target devices; refine small-screen text/layout and c
 7. Original icon and launch appearance; record actual screenshots and source approval.
 8. Frame pacing/memory observations compared with M9; report device/OS, tested SHA and any regressions; describe enjoyment and whether visual changes make another run appealing.
 
-No final art approval, manual acceptance, merge or release has occurred.
+Owner agreed to proceed with displayed candidates. No final in-game visual acceptance, merge or public release has occurred.
+
+## Follow-up engineering evidence
+
+- Visual candidate `1a94a59fb0ccc2713df49a45557f0431d5918cbe`: CI 46217098170 and Mobile CI 46217098206 passed.
+- Icon generation initially failed because native conversion retained alpha; strict validation remained enabled. Explicit CoreGraphics RGB flattening fixed the export. `12cc1b882340cdb5f9f702ff8f7566598e223764`: CI [46218608277](https://github.com/garaged/flyby-nighter/actions/runs/46218608277) and Mobile CI [46218608308](https://github.com/garaged/flyby-nighter/actions/runs/46218608308) passed, including compact layout, gate phase and feedback budget tests, launch storyboard and generated opaque icon. The final raster is checked in after verifying SHA-256 and PNG header; see [asset provenance](../art/M10-provenance.md).
+- Final candidate switches to a checked-in icon and removes temporary generator phase/log output, adds `make validate-art` and updates identity to 0.10.0/m10-dev, mobile build 3. Re-run all checks against new head. No actual device screenshot or measured improvement claimed.

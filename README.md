@@ -16,11 +16,12 @@ Start here:
 
 ## Current target
 
-M9 advanced gameplay and combat (0.9.0 gameplay alpha) passed automated and owner-reported manual acceptance. Quantitative performance profiling is tracked for M15; next target is M10 professional visual redesign.
+M9 advanced gameplay and combat (0.9.0 gameplay alpha) passed automated and owner-reported manual acceptance. Quantitative performance profiling is tracked for M15; M10 professional visual redesign is in development on its milestone branch: 0.10.0 local visual alpha candidate, final verification and physical visual acceptance pending.
 
 - [Development roadmap M9–M16](docs/sdd/roadmap.md)
 - [Engineering contract](docs/sdd/engineering-contract.md)
 - [M9 milestone plan](docs/sdd/milestones/M9-advanced-gameplay.md)
+- [M10 visual redesign](docs/sdd/milestones/M10-visual-redesign.md) and [validation](docs/implementation/M10-validation.md)
 
 Local validation: `make validate`; packaging: `make package-first-tester`. Public distribution remains deferred. See [M9 validation and playtest matrix](docs/implementation/M9-validation.md).
 

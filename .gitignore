@@ -7,5 +7,3 @@ DerivedData/
 *.xcodeproj/xcuserdata/
 *.xcodeproj/project.xcworkspace/xcuserdata/
 
-# M10 icon raster is generated from tracked original SVG before asset compilation.
-/Apps/FlybyNighterMobile/Assets.xcassets/AppIcon.appiconset/AppIcon.png
