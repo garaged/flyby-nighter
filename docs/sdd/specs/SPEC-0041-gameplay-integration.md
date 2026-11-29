@@ -1,6 +1,6 @@
 # SPEC-0041 — Gameplay integration and acceptance
 
-Status: Accepted — owner approved full M9 proposal
+Status: Validation Pending — gameplay acceptance passed; integration evidence metadata pending
 Milestone: M9
 Intent: EXP-01–04, EXP-07; prove the actual game experience, not merely individual algorithms.
 
@@ -13,3 +13,7 @@ Intent: EXP-01–04, EXP-07; prove the actual game experience, not merely indivi
 ## Trace and completion
 
 R1: tick/adapter and collision boundary tests; R2: integration/replay fixtures; R3: existing regression suite plus help/persistence/package tests; R4: CI and device evidence; R5: consolidated player journey acceptance. Mark specs Implemented only after required evidence. No approval per technical slice.
+
+## Validation evidence
+
+Candidate d22e2ea2329f773b876cda1429b6b9e532d267bc: CI 46209650210 and Mobile CI 46209650217 passed. Owner reported all manual checks passed on November 28, 2026, including groups A–E. See [M9 validation record](../../implementation/M9-validation.md) for exact results and limitations. Actual tested checkout SHA, named device/OS and measured performance evidence and explicit replay impressions remain outstanding; no quantitative performance or additional manual checks are inferred.
