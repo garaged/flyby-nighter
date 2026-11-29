@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <title>Flyby Nighter — original icon candidate</title>
   <defs>
     <radialGradient id="night"><stop stop-color="#24364A"/><stop offset="1" stop-color="#050812"/></radialGradient>
