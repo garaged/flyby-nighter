@@ -36,15 +36,15 @@
 | SPEC-0034 | First-tester build automation | Implemented | M8 | Build plan model, helper scripts, Makefile commands, and CI command coverage validated. |
 | SPEC-0035 | Release bundle manifest | Implemented | M8 | Manifest fields, local bundle shape, generated files, and distribution boundary validated. |
 | SPEC-0036 | Tester feedback workflow | Implemented | M8 | Feedback template, triage categories, privacy guidance, and handoff bundle workflow validated. |
-| SPEC-0037 | Weapons and directional fire | Accepted | M9 | Independent optional aim, input continuity and power patterns. |
-| SPEC-0038 | Enemy patterns and environmental interactions | Accepted | M9 | Readable telegraphs, authored encounters and collision fairness. |
-| SPEC-0039 | Power interactions and damage | Accepted | M9 | Gift replacement/refresh, shield, invulnerability and event order. |
-| SPEC-0040 | Scoring, streaks and difficulty | Accepted | M9 | Encounter-local bonus, authoritative ledger and legacy score isolation. |
-| SPEC-0041 | Gameplay integration and acceptance | Accepted | M9 | Deterministic tick driver, route witnesses, device and experience gates. |
+| SPEC-0037 | Weapons and directional fire | Implemented | M9 | Independent optional aim, input continuity and power patterns. |
+| SPEC-0038 | Enemy patterns and environmental interactions | Implemented | M9 | Readable telegraphs, authored encounters and collision fairness. |
+| SPEC-0039 | Power interactions and damage | Implemented | M9 | Gift replacement/refresh, shield, invulnerability and event order. |
+| SPEC-0040 | Scoring, streaks and difficulty | Implemented | M9 | Encounter-local bonus, authoritative ledger and legacy score isolation. |
+| SPEC-0041 | Gameplay integration and acceptance | Validation Pending | M9 | Deterministic tick driver, route witnesses, device and experience gates. |
 
 ## Next-cycle planning
 
-The [M9–M16 roadmap](roadmap.md) records accepted product direction; the [player experience](player-experience.md) is the primary product discussion artifact. The [M9 plan](milestones/M9-advanced-gameplay.md) has accepted specifications SPEC-0037 through SPEC-0041; owner accepted the entire M9 proposal. See [baseline review](../implementation/M9-baseline-review.md). Historical M0/M1 implementation and local acceptance are documented in [M0 scaffold evidence](../implementation/M0-apple-scaffold.md) and [M1 validation](../implementation/M1-validation.md). The original Proposed labels are retained where per-criterion evidence is incomplete; this is a historical documentation gap, not a claim that those milestones have no implementation. The M9 specs remain Accepted until validation is documented.
+The [M9–M16 roadmap](roadmap.md) records accepted product direction; the [player experience](player-experience.md) is the primary product discussion artifact. The [M9 plan](milestones/M9-advanced-gameplay.md) has accepted specifications SPEC-0037 through SPEC-0041; owner accepted the entire M9 proposal. See [baseline review](../implementation/M9-baseline-review.md). Historical M0/M1 implementation and local acceptance are documented in [M0 scaffold evidence](../implementation/M0-apple-scaffold.md) and [M1 validation](../implementation/M1-validation.md). The original Proposed labels are retained where per-criterion evidence is incomplete; this is a historical documentation gap, not a claim that those milestones have no implementation. M9 functional specs 0037–0040 have passed automated and owner-reported manual acceptance. SPEC-0041 remains Validation Pending for integration evidence metadata, fresh closure-head CI and explicit merge authorization. See [M9 validation](../implementation/M9-validation.md).
 
 ## Implementation rule
 
