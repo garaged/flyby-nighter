@@ -8,7 +8,7 @@ Target: 0.9.0 gameplay alpha.
 
 Make every short run reward positioning, timing, navigation and deliberate combat choices. Preserve immediate controls, fast restart and readable danger. Improve existing routes before multiplying content.
 
-## Proposed detailed specifications
+## Accepted detailed specifications
 
 | ID | Contract | Acceptance direction |
 |---|---|---|
@@ -53,4 +53,4 @@ Use [the player experience narrative](../player-experience.md), especially EXP-0
 
 ## Baseline progress
 
-Source inspection, characterization and substantial production combat implementation are in the branch. See [M9 validation record](../../implementation/M9-validation.md) for the implemented slices, outstanding verification and manual matrix. Specs remain Accepted pending complete evidence.
+Gameplay implementation and automated verification passed on 31491c13; both authored routes complete and replay deterministically. Alpha identity/package alignment is committed and requires fresh final-head CI. See [M9 validation record](../../implementation/M9-validation.md) for evidence and manual matrix. Specs remain Accepted pending physical-device and final-head evidence.
