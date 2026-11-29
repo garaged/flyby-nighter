@@ -2,6 +2,11 @@
 import Foundation
 import SpriteKit
 import FlybyNighterCore
+#if os(iOS) || os(tvOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 @available(iOS 15.0, macOS 12.0, tvOS 15.0, *)
 public final class FlybyNighterScene: SKScene {
@@ -33,6 +38,9 @@ public final class FlybyNighterScene: SKScene {
     private lazy var giftNodes = RetainedEntityNodes<SKNode>(parent: giftLayer)
     private lazy var obstacleNodes = RetainedEntityNodes<SKShapeNode>(parent: obstacleLayer)
     private lazy var projectileNodes = RetainedEntityNodes<SKNode>(parent: projectileLayer)
+    private let hudBackplate = SKShapeNode()
+    private let overlayBackplate = SKShapeNode()
+    private var layout: ArcadeLayout { ArcadeLayout(width: Double(size.width), height: Double(size.height)) }
     private let hudLabel = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
     private let powerLabel = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
     private let progressLabel = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
@@ -273,6 +281,14 @@ public final class FlybyNighterScene: SKScene {
         worldLayer.addChild(playerNode)
 
         addChild(feedbackLayer)
+        hudBackplate.fillColor = ArcadeColor.panel.color
+        hudBackplate.strokeColor = .clear
+        hudBackplate.zPosition = 10
+        addChild(hudBackplate)
+        overlayBackplate.fillColor = ArcadeColor.panel.color
+        overlayBackplate.strokeColor = ArcadeColor.hullShadow.color
+        overlayBackplate.zPosition = 20
+        addChild(overlayBackplate)
 
         configureHUDLabel(hudLabel, fontSize: 14)
         configureHUDLabel(powerLabel, fontSize: 13)
@@ -314,6 +330,11 @@ public final class FlybyNighterScene: SKScene {
         instructionLabel.fontColor = ArcadeColor.secondary.color
         instructionLabel.numberOfLines = 2
         addChild(instructionLabel)
+        for label in [titleLabel, routeLabel, resultLabel, instructionLabel] { label.zPosition = 21 }
+        progressTrackNode.zPosition = 11
+        progressFillNode.zPosition = 12
+        routeBackdropNode.zPosition = -100
+        feedbackLayer.zPosition = 5
     }
 
     private func configureHUDLabel(_ label: SKLabelNode, fontSize: CGFloat) {
@@ -321,42 +342,51 @@ public final class FlybyNighterScene: SKScene {
         label.horizontalAlignmentMode = .left
         label.verticalAlignmentMode = .top
         label.fontColor = ArcadeColor.text.color
+        label.zPosition = 12
         addChild(label)
     }
 
     private func layoutScene() {
         guard !children.isEmpty else { return }
 
-        // Fit the entire logical corridor below the HUD, without distorting hit geometry.
-        let fieldWidth: CGFloat = 400
-        let fieldHeight: CGFloat = 600
-        let availableHeight = max(1, size.height - 60)
-        let fieldScale = max(0.001, min(size.width / fieldWidth, availableHeight / fieldHeight))
-        playfieldLayer.setScale(fieldScale)
-        playfieldLayer.position = CGPoint(x: (size.width - fieldWidth * fieldScale) / 2,
-                                          y: (availableHeight - fieldHeight * fieldScale) / 2)
-
-        let left: CGFloat = 16
-        let top = size.height - 16
-        let progressX = min(max(246, size.width * 0.42), max(16, size.width - 230))
-
-        hudLabel.position = CGPoint(x: left, y: top)
-        powerLabel.position = CGPoint(x: left, y: top - 20)
-        segmentLabel.position = CGPoint(x: progressX, y: top)
-        progressLabel.position = CGPoint(x: progressX, y: top - 20)
-        progressTrackNode.position = CGPoint(x: left, y: top - 46)
+        let l = layout
+        playfieldLayer.setScale(CGFloat(l.fieldScale))
+        playfieldLayer.position = CGPoint(x: CGFloat(l.fieldX), y: CGFloat(l.fieldY))
+        let margin = CGFloat(l.margin)
+        let top = size.height - 8
+        hudBackplate.path = CGPath(rect: CGRect(x: 0, y: size.height - CGFloat(l.hudHeight),
+                                                width: size.width, height: CGFloat(l.hudHeight)), transform: nil)
+        let row: CGFloat = min(18, CGFloat(l.hudHeight) / 4)
+        hudLabel.position = CGPoint(x: margin, y: top)
+        powerLabel.position = CGPoint(x: margin, y: top - row)
+        segmentLabel.horizontalAlignmentMode = .right
+        segmentLabel.position = CGPoint(x: size.width - margin, y: top)
+        progressLabel.horizontalAlignmentMode = .right
+        progressLabel.position = CGPoint(x: size.width - margin, y: top - row)
+        for label in [hudLabel, powerLabel, progressLabel, segmentLabel] {
+            label.fontSize = l.compact ? 11 : 14
+        }
+        progressTrackNode.position = CGPoint(x: margin, y: size.height - CGFloat(l.hudHeight) + 5)
+        progressTrackNode.path = CGPath(roundedRect: CGRect(x: 0, y: 0, width: CGFloat(l.progressWidth), height: 4),
+                                        cornerWidth: 2, cornerHeight: 2, transform: nil)
         progressFillNode.position = progressTrackNode.position
-
         let centerX = size.width / 2
         let centerY = size.height / 2
-        let maxTextWidth = max(260, min(size.width - 56, 620))
-
-        titleLabel.position = CGPoint(x: centerX, y: centerY + 148)
-        routeLabel.position = CGPoint(x: centerX, y: centerY + 106)
-        resultLabel.position = CGPoint(x: centerX, y: centerY + 72)
-        resultLabel.preferredMaxLayoutWidth = maxTextWidth
-        instructionLabel.position = CGPoint(x: centerX, y: centerY - 118)
-        instructionLabel.preferredMaxLayoutWidth = maxTextWidth
+        let panelHeight = min(size.height - 20, 360)
+        let panelWidth = CGFloat(l.overlayWidth)
+        overlayBackplate.position = CGPoint(x: centerX, y: centerY)
+        overlayBackplate.path = CGPath(roundedRect: CGRect(x: -panelWidth / 2, y: -panelHeight / 2,
+            width: panelWidth, height: panelHeight), cornerWidth: 14, cornerHeight: 14, transform: nil)
+        titleLabel.fontSize = CGFloat(l.titleFont)
+        titleLabel.position = CGPoint(x: centerX, y: centerY + panelHeight * 0.36)
+        routeLabel.fontSize = l.compact ? 14 : 18
+        routeLabel.position = CGPoint(x: centerX, y: centerY + panelHeight * 0.21)
+        resultLabel.position = CGPoint(x: centerX, y: centerY + panelHeight * 0.10)
+        resultLabel.fontSize = CGFloat(l.bodyFont)
+        resultLabel.preferredMaxLayoutWidth = max(1, panelWidth - 28)
+        instructionLabel.position = CGPoint(x: centerX, y: centerY - panelHeight * 0.30)
+        instructionLabel.fontSize = l.compact ? 11 : 13
+        instructionLabel.preferredMaxLayoutWidth = max(1, panelWidth - 28)
     }
 
     private func handleGameEvents(_ events: [GameEvent]) {
@@ -419,7 +449,7 @@ public final class FlybyNighterScene: SKScene {
         node.position = CGPoint(x: size.width / 2, y: size.height / 2)
         node.fillColor = color
         node.strokeColor = .clear
-        node.alpha = alpha
+        node.alpha = reducedMotion ? min(alpha, 0.035) : min(alpha, 0.08)
         feedbackLayer.addChild(node)
         node.run(.sequence([.fadeOut(withDuration: duration), .removeFromParent()]))
     }
@@ -441,7 +471,7 @@ public final class FlybyNighterScene: SKScene {
         node.run(
             .sequence([
                 .group([
-                    .scale(by: 1.8, duration: duration),
+                    .scale(by: reducedMotion ? 1.0 : 1.8, duration: duration),
                     .fadeOut(withDuration: duration)
                 ]),
                 .removeFromParent()
@@ -449,7 +479,18 @@ public final class FlybyNighterScene: SKScene {
         )
     }
 
+    private var reducedMotion: Bool {
+        #if os(iOS) || os(tvOS)
+        return UIAccessibility.isReduceMotionEnabled
+        #elseif os(macOS)
+        return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        #else
+        return false
+        #endif
+    }
+
     private func runCameraImpulse(magnitude: CGFloat) {
+        guard !reducedMotion else { return }
         worldLayer.removeAction(forKey: "cameraImpulse")
         worldLayer.position = .zero
         let half = magnitude * 0.5
@@ -474,10 +515,12 @@ public final class FlybyNighterScene: SKScene {
         guard playerNode.parent != nil else { return }
 
         routeBackdropNode.render(
+            routeID: selectedRouteID,
             routeProgress: game.state.routeProgress,
             routeLength: game.config.routeLength,
             sceneSize: size,
-            visible: game.state.runState != .title
+            visible: true,
+            reducedMotion: reducedMotion
         )
         renderHUD()
         renderPlayer()
@@ -491,21 +534,21 @@ public final class FlybyNighterScene: SKScene {
     }
 
     private func renderHUD() {
-        hudLabel.text = "HP \(game.state.player.hp)/\(game.config.maxHP)   Score \(game.state.score)   Best \(selectedRouteBestScore)"
+        hudLabel.text = "HP \(game.state.player.hp)/\(game.config.maxHP)  •  \(game.state.score) PTS"
         hudLabel.setScale(hudPulseRemaining > 0 ? 1.08 : 1.0)
         powerLabel.text = powerDisplayText + (game.state.streakCount > 1 ? "  •  Streak \(game.state.streakCount)" : "")
 
         let progress = routeProgressFraction
-        let progressWidth = max(2, 220 * CGFloat(progress))
+        let progressWidth = max(1, CGFloat(layout.progressWidth) * CGFloat(progress))
         progressFillNode.path = CGPath(
-            roundedRect: CGRect(x: 0, y: 0, width: progressWidth, height: 8),
-            cornerWidth: 4,
-            cornerHeight: 4,
+            roundedRect: CGRect(x: 0, y: 0, width: progressWidth, height: 4),
+            cornerWidth: 2,
+            cornerHeight: 2,
             transform: nil
         )
         progressFillNode.isHidden = game.state.runState == .title
         progressTrackNode.isHidden = game.state.runState == .title
-        progressLabel.text = "\(selectedRouteDisplayName) \(Int(progress * 100))%"
+        progressLabel.text = "\(Int(progress * 100))% / EXIT"
         progressLabel.isHidden = game.state.runState == .title
         segmentLabel.text = routeSelection.segmentName(at: progress)
         segmentLabel.isHidden = game.state.runState == .title
@@ -645,6 +688,10 @@ public final class FlybyNighterScene: SKScene {
     }
 
     private func setOverlayHidden(_ hidden: Bool) {
+        overlayBackplate.isHidden = hidden
+        hudBackplate.isHidden = !hidden
+        hudLabel.isHidden = !hidden
+        powerLabel.isHidden = !hidden
         titleLabel.isHidden = hidden
         routeLabel.isHidden = hidden
         resultLabel.isHidden = hidden
