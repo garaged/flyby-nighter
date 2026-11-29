@@ -1,6 +1,6 @@
 # SPEC-0037 — Weapons and directional fire
 
-Status: Accepted — owner approved full M9 proposal
+Status: Implemented — automated and owner-reported functional acceptance passed
 Milestone: M9
 Intent: EXP-01, EXP-02. Make attacking an off-axis threat a deliberate choice without complicating normal play.
 
@@ -14,3 +14,7 @@ Intent: EXP-01, EXP-02. Make attacking an off-axis threat a deliberate choice wi
 ## Acceptance and tests
 
 R1–R3: unit tests for cardinal velocities, origin, spread rotation, cooldown, rapid expiry, neutral fallback, conflicting input and no duplicate shots; integration tests for independent contact/key identity and cancellation. R4: physical iPhone/iPad and macOS playtest: first-time user can fire without instruction, intentionally redirect, release and resume without stuck fire. Record occlusion and control comfort. Compare responsiveness to M8 baseline; tuning may change within the accepted experience.
+
+## Validation evidence
+
+Candidate d22e2ea2329f773b876cda1429b6b9e532d267bc: CI 46209650210 and Mobile CI 46209650217 passed. Owner reported all manual checks passed on November 28, 2026, including groups A and E. See [M9 validation record](../../implementation/M9-validation.md) for exact results and limitations. Functional acceptance recorded as reported; integration evidence metadata is tracked under SPEC-0041.
