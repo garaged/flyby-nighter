@@ -41,6 +41,11 @@ enum ArcadeEntityArt {
         return node
     }
 
+    private static func orderChildren(_ root: SKNode) -> SKNode {
+        for (index, child) in root.children.enumerated() { child.zPosition = CGFloat(index) * 0.01 }
+        return root
+    }
+
     static func player(radius: CGFloat) -> SKNode {
         let root = SKNode()
         let engine = polygon([(-0.55,0.3),(-1.75,0),(-0.55,-0.3)], radius: radius,
@@ -65,7 +70,7 @@ enum ArcadeEntityArt {
         recovery.name = "recovery"
         recovery.isHidden = true
         root.addChild(recovery)
-        return root
+        return orderChildren(root)
     }
 
     static func enemy(_ enemy: EnemyState) -> SKNode {
@@ -101,7 +106,7 @@ enum ArcadeEntityArt {
         mark.position.y = r + 9
         warning.addChild(mark)
         root.addChild(warning)
-        return root
+        return orderChildren(root)
     }
 
     static func gift(_ gift: GiftState) -> SKNode {
@@ -116,7 +121,7 @@ enum ArcadeEntityArt {
         case .shield: symbol = [(0,0.65),(0.6,0.36),(0.45,-0.24),(0,-0.65),(-0.45,-0.24),(-0.6,0.36)]
         }
         root.addChild(polygon(symbol, radius: r, fill: .reward, stroke: .friendly))
-        return root
+        return orderChildren(root)
     }
 
     static func obstacle(_ obstacle: ObstacleState) -> SKShapeNode {
@@ -147,6 +152,7 @@ enum ArcadeEntityArt {
             mark.fontColor = ArcadeColor.warning.color
             node.addChild(mark)
         }
+        _ = orderChildren(node)
         return node
     }
 
@@ -162,7 +168,7 @@ enum ArcadeEntityArt {
         } else {
             root.addChild(polygon([(1,0),(0,1),(-1,0),(0,-1)], radius: r, fill: .hostile, stroke: .danger))
         }
-        return root
+        return orderChildren(root)
     }
 }
 #endif
