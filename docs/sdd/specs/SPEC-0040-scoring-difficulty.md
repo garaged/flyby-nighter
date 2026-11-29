@@ -1,6 +1,6 @@
 # SPEC-0040 — Scoring, streaks and difficulty
 
-Status: Accepted — owner approved full M9 proposal
+Status: Implemented — automated and owner-reported functional acceptance passed
 Milestone: M9
 Intent: EXP-04, EXP-02. Reward successful decisions without punishing survival or rewarding empty time.
 
@@ -12,3 +12,7 @@ Intent: EXP-04, EXP-02. Reward successful decisions without punishing survival o
 ## Acceptance and tests
 
 R1–R2: exact award sequences, rounding, cap, reset, shield, duplicate suppression, terminal freeze and overflow boundary; assert displayed total equals authoritative core ledger. R3: isolated UserDefaults fixtures verify preservation and reset, route independence, persistence/relaunch. R4: successful route fixtures plus failure/retry; device review of fairness and whether streaks motivate interesting decisions. If playtesting shows streaks hurt enjoyment, propose simplification rather than retaining a feature for its own sake.
+
+## Validation evidence
+
+Candidate d22e2ea2329f773b876cda1429b6b9e532d267bc: CI 46209650210 and Mobile CI 46209650217 passed. Owner reported all manual checks passed on November 28, 2026, including groups C and D. See [M9 validation record](../../implementation/M9-validation.md) for exact results and limitations. Functional acceptance recorded as reported; integration evidence metadata is tracked under SPEC-0041.
