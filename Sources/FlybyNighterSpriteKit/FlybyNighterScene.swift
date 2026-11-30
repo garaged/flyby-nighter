@@ -42,7 +42,9 @@ public final class FlybyNighterScene: SKScene {
     private let overlayBackplate = SKShapeNode()
     private let actionBackplate = SKShapeNode()
     private let actionLabel = SKLabelNode(fontNamed: "HelveticaNeue-Bold")
-    private let previewShip = ArcadeEntityArt.player(radius: 18)
+    private let previewShip = ArcadeEntityArt.player(radius: 36)
+    private let titleEyebrow = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
+    private let routeCard = SKShapeNode()
     private let streakLabel = SKLabelNode(fontNamed: "HelveticaNeue-Bold")
     private var layout: ArcadeLayout { ArcadeLayout(width: Double(size.width), height: Double(size.height)) }
     private let hudLabel = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
@@ -354,8 +356,19 @@ public final class FlybyNighterScene: SKScene {
         actionLabel.verticalAlignmentMode = .center
         actionLabel.zPosition = 23
         addChild(actionLabel)
-        previewShip.zPosition = 21
+        previewShip.zPosition = 22
+        previewShip.zRotation = 0.23
         addChild(previewShip)
+        titleEyebrow.fontSize = 10
+        titleEyebrow.fontColor = ArcadeColor.secondary.color
+        titleEyebrow.zPosition = 22
+        titleEyebrow.text = "NIGHT FLIGHT   /   ARCADE"
+        addChild(titleEyebrow)
+        routeCard.fillColor = ArcadeColor.void.color
+        routeCard.strokeColor = ArcadeColor.hullShadow.color
+        routeCard.lineWidth = 1
+        routeCard.zPosition = 20.5
+        addChild(routeCard)
         progressTrackNode.zPosition = 11
         progressFillNode.zPosition = 12
         routeBackdropNode.zPosition = -100
@@ -406,14 +419,18 @@ public final class FlybyNighterScene: SKScene {
         titleLabel.fontSize = CGFloat(l.titleFont)
         titleLabel.position = CGPoint(x: centerX, y: centerY + CGFloat(l.titleY))
         previewShip.position = CGPoint(x: centerX, y: centerY + CGFloat(l.previewY))
-        previewShip.setScale(l.compact ? 0.55 : 0.8)
+        previewShip.setScale(l.compact ? 0.62 : 0.78)
+        titleEyebrow.position = CGPoint(x: centerX, y: centerY + panelHeight * 0.43)
+        routeCard.position = CGPoint(x: centerX, y: centerY + panelHeight * 0.045)
+        routeCard.path = CGPath(roundedRect: CGRect(x: -panelWidth * 0.44, y: -panelHeight * 0.12,
+            width: panelWidth * 0.88, height: panelHeight * 0.24), cornerWidth: 10, cornerHeight: 10, transform: nil)
         routeLabel.fontSize = l.compact ? 14 : 18
         routeLabel.position = CGPoint(x: centerX, y: centerY + CGFloat(l.routeY))
         resultLabel.position = CGPoint(x: centerX, y: centerY + CGFloat(l.detailsTop))
         resultLabel.fontSize = CGFloat(l.bodyFont)
         resultLabel.preferredMaxLayoutWidth = max(1, panelWidth - 28)
         actionBackplate.position = CGPoint(x: centerX, y: centerY + CGFloat(l.actionY))
-        actionBackplate.path = CGPath(roundedRect: CGRect(x: -min(72, panelWidth * 0.13), y: -CGFloat(l.actionHeight) / 2, width: min(144, panelWidth * 0.26), height: CGFloat(l.actionHeight)), cornerWidth: 9, cornerHeight: 9, transform: nil)
+        actionBackplate.path = CGPath(roundedRect: CGRect(x: -min(108, panelWidth * 0.25), y: -CGFloat(l.actionHeight) / 2, width: min(216, panelWidth * 0.50), height: CGFloat(l.actionHeight)), cornerWidth: 9, cornerHeight: 9, transform: nil)
         actionLabel.position = actionBackplate.position
         instructionLabel.position = CGPoint(x: centerX, y: centerY + CGFloat(l.instructionTop))
         instructionLabel.fontSize = l.compact ? 11 : 13
@@ -651,11 +668,12 @@ public final class FlybyNighterScene: SKScene {
     private var titleGuideText: String {
         let legacy = highScoreStore.legacyBestScore(for: selectedRouteID)
         // Compact play screen; full developer help remains available in the guide.
-        return "\(playtestGuide.visualIdentity.tagline)\n\(playtestGuide.releaseIdentity.displayText)\nBest: \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "")
+        let description = selectedRouteID == .neonRift ? "Into the industrial spine" : "Through fractured glass structures"
+        return "\(description)\nBest: \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "") + "\n\(playtestGuide.releaseIdentity.version)  /  \(playtestGuide.releaseIdentity.build)"
     }
 
     private var titleInstructionText: String {
-        "Select: sides or ←/→/1/2 • Play: center or Return\nMove: drag / WASD • Fire: hold / Space\nAim: second finger / IJKL\n--reset-high-scores • --mute-audio"
+        "Choose: sides / ← →   •   Play: center / Return\nMove: drag / WASD   •   Fire: hold / Space\nAim: second finger / IJKL\n--reset-high-scores  /  --mute-audio"
     }
 
     private func renderEnemies() {
@@ -710,7 +728,19 @@ public final class FlybyNighterScene: SKScene {
         case .title:
             setOverlayHidden(false)
             previewShip.isHidden = false
-            actionLabel.text = "PLAY"
+            titleEyebrow.isHidden = false
+            routeCard.isHidden = false
+            let accent = selectedRouteID == .neonRift ? ArcadeColor.player : ArcadeColor.warning
+            routeLabel.fontColor = accent.color
+            actionBackplate.fillColor = accent.color
+            actionLabel.text = "PLAY ROUTE"
+            let l = layout
+            let center = size.height / 2
+            previewShip.position.y = center + CGFloat(l.overlayHeight * 0.23)
+            titleLabel.position.y = center + CGFloat(l.overlayHeight * 0.34)
+            titleLabel.fontSize = CGFloat(l.titleFont)
+            routeLabel.position.y = center + CGFloat(l.overlayHeight * 0.075)
+            resultLabel.position.y = center - CGFloat(l.overlayHeight * 0.005)
             titleLabel.text = playtestGuide.visualIdentity.appTitle
             routeLabel.text = "‹  \(selectedRouteDisplayName)  ›"
             resultLabel.text = titleGuideText
@@ -736,7 +766,15 @@ public final class FlybyNighterScene: SKScene {
         }
         if game.state.runState != .playing {
             let l = layout
-            fit(resultLabel, font: CGFloat(l.bodyFont), width: CGFloat(l.overlayWidth - 28), height: CGFloat(l.detailsHeight))
+            if game.state.runState != .title {
+                titleLabel.position.y = size.height / 2 + CGFloat(l.titleY)
+                routeLabel.position.y = size.height / 2 + CGFloat(l.routeY)
+                resultLabel.position.y = size.height / 2 + CGFloat(l.detailsTop)
+                routeLabel.fontColor = ArcadeColor.warning.color
+                actionBackplate.fillColor = ArcadeColor.player.color
+            }
+            let detailsHeight = game.state.runState == .title ? l.overlayHeight * 0.12 : l.detailsHeight
+            fit(resultLabel, font: CGFloat(l.bodyFont), width: CGFloat(l.overlayWidth - 28), height: CGFloat(detailsHeight))
             fit(instructionLabel, font: l.compact ? 11 : 13, width: CGFloat(l.overlayWidth - 28), height: CGFloat(l.instructionHeight))
         }
     }
@@ -746,6 +784,8 @@ public final class FlybyNighterScene: SKScene {
         actionBackplate.isHidden = hidden
         actionLabel.isHidden = hidden
         previewShip.isHidden = hidden
+        titleEyebrow.isHidden = true
+        routeCard.isHidden = true
         streakLabel.isHidden = !hidden
         hudBackplate.isHidden = !hidden
         hudLabel.isHidden = !hidden
