@@ -1,6 +1,6 @@
 # SPEC-0043 — Entity art and state readability
 
-Status: Accepted — owner approved M10 as one batch on 2026-11-28
+Status: Implemented — general owner acceptance; documented evidence limits
 Milestone: M10
 Intent: EXP-02, EXP-07.
 
@@ -11,3 +11,7 @@ Intent: EXP-02, EXP-07.
 - R5: All entity art original and reviewable; prefer authored vector geometry and controlled texture baking, not unreviewed downloaded assets.
 
 Acceptance: mapping/geometry tests for every existing type and phase; state changes and expiry; screenshot/contact-sheet review at actual gameplay scale; physical gameplay regression for both routes and direction/power/damage.
+
+## Closure evidence
+
+Owner accepted general M10 testing on 2026-11-30. Revised candidate `10516c90c1450f16af5a559d1823965378c97b1a` passed both workflows. See [M10 validation](../../implementation/M10-validation.md) for exact historical checklist, general closure decision, screenshot/device evidence limits and explicitly transferred M11 experience work. No individual retest or quantitative performance claim inferred. Final documentation-head CI and merge authorization pending.

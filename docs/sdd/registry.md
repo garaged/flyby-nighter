@@ -42,16 +42,16 @@
 | SPEC-0040 | Scoring, streaks and difficulty | Implemented | M9 | Encounter-local bonus, authoritative ledger and legacy score isolation. |
 | SPEC-0041 | Gameplay integration and acceptance | Implemented | M9 | Deterministic tick driver, route witnesses and owner acceptance; quantitative profiling deferred to M15. |
 
-| SPEC-0042 | Visual language and semantic palette | Accepted | M10 | Original visual hierarchy and contrast. |
-| SPEC-0043 | Entity art and state readability | Accepted | M10 | Original ship, enemies, gifts and hazards. |
-| SPEC-0044 | Route environments and parallax | Accepted | M10 | Distinct layered environments; preserve geometry. |
-| SPEC-0045 | Combat animation and feedback | Accepted | M10 | Bounded state-driven visual effects. |
-| SPEC-0046 | HUD, menus, icon and launch | Accepted | M10 | Responsive UI and original branding. |
-| SPEC-0047 | Rendering architecture, asset pipeline and acceptance | Accepted | M10 | Retained rendering, provenance and regression gates. |
+| SPEC-0042 | Visual language and semantic palette | Implemented | M10 | Original visual hierarchy and contrast. |
+| SPEC-0043 | Entity art and state readability | Implemented | M10 | Original ship, enemies, gifts and hazards. |
+| SPEC-0044 | Route environments and parallax | Implemented | M10 | Distinct layered environments; preserve geometry. |
+| SPEC-0045 | Combat animation and feedback | Implemented | M10 | Bounded state-driven visual effects. |
+| SPEC-0046 | HUD, menus, icon and launch | Implemented | M10 | Responsive UI and original branding. |
+| SPEC-0047 | Rendering architecture, asset pipeline and acceptance | Implemented | M10 | Retained rendering, provenance and regression gates. |
 
 ## Next-cycle planning
 
-The [M9–M16 roadmap](roadmap.md) records accepted product direction; the [player experience](player-experience.md) is the primary product discussion artifact. The [M9 plan](milestones/M9-advanced-gameplay.md) has accepted specifications SPEC-0037 through SPEC-0041; owner accepted the entire M9 proposal. See [baseline review](../implementation/M9-baseline-review.md). Historical M0/M1 implementation and local acceptance are documented in [M0 scaffold evidence](../implementation/M0-apple-scaffold.md) and [M1 validation](../implementation/M1-validation.md). The original Proposed labels are retained where per-criterion evidence is incomplete; this is a historical documentation gap, not a claim that those milestones have no implementation. M9 functional specs 0037–0040 have passed automated and owner-reported manual acceptance. SPEC-0041 Implemented with qualitative alpha acceptance and a documented M15 profiling deferral; M9 merged after closure-head CI passed. [M10 visual redesign](milestones/M10-visual-redesign.md) has accepted detailed contracts SPEC-0042–0047; implementation authorized. See [M9 validation](../implementation/M9-validation.md).
+The [M9–M16 roadmap](roadmap.md) records accepted product direction; the [player experience](player-experience.md) is the primary product discussion artifact. The [M9 plan](milestones/M9-advanced-gameplay.md) has accepted specifications SPEC-0037 through SPEC-0041; owner accepted the entire M9 proposal. See [baseline review](../implementation/M9-baseline-review.md). Historical M0/M1 implementation and local acceptance are documented in [M0 scaffold evidence](../implementation/M0-apple-scaffold.md) and [M1 validation](../implementation/M1-validation.md). The original Proposed labels are retained where per-criterion evidence is incomplete; this is a historical documentation gap, not a claim that those milestones have no implementation. M9 functional specs 0037–0040 have passed automated and owner-reported manual acceptance. SPEC-0041 Implemented with qualitative alpha acceptance and a documented M15 profiling deferral; M9 merged after closure-head CI passed. [M10 visual redesign](milestones/M10-visual-redesign.md) SPEC-0042–0047 implemented and general owner acceptance recorded, with dynamic title, audiovisual continuity and capability feedback transferred to [M11](milestones/M11-navigation-priority.md). Evidence limitations in [M10 validation](../implementation/M10-validation.md); final CI and merge authorization pending. See [M9 validation](../implementation/M9-validation.md).
 
 ## Implementation rule
 

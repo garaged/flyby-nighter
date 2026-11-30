@@ -1,6 +1,6 @@
 # M10 — Professional visual redesign
 
-Status: Accepted — owner approved M10 as one batch on 2026-11-28
+Status: General manual acceptance passed; closure-head CI and merge authorization pending.
 Baseline: merged M9, f1620f477f1a37b337b668d8a92ba6fe7f8bf64c, version 0.9.0 (m9-dev).
 Target: 0.10.0 local visual alpha (m10-dev, mobile build 3); no automatic release or distribution.
 
@@ -37,8 +37,12 @@ No simulation rule, encounter placement, score policy, difficulty or control cha
 
 ## Implementation progress
 
-Visual alpha candidates integrated, original icon approved to proceed and native export validated; static catalog and launch assets committed. See [validation record](../../implementation/M10-validation.md) for exact CI evidence and remaining device review. All specs remain Accepted until final manual and exact-head evidence.
+Visual alpha candidates integrated, original icon approved to proceed and native export validated; static catalog and launch assets committed. See [validation record](../../implementation/M10-validation.md) for exact CI evidence and remaining device review. All six specs Implemented with general owner acceptance and documented evidence limitations; closure-head CI and explicit merge authorization pending.
 
 ## Visual alpha feedback and remediation (2026-11-30)
 
-Owner reported 15/16 functional checks passing, with title attractiveness pending and ambiance too simple despite distinguishable routes. Keep M10 open for richer retained scenery and title refinement. Sprites and firing accepted as-is. Owner also requested increased movement area and cave/labyrinth-like routes. These alter gameplay geometry and are proposed as the first M11 slice, before adding content; see [M11 navigation priority](M11-navigation-priority.md). No simulation changes in M10. See [validation evidence](../../implementation/M10-validation.md).
+Owner reported 15/16 functional checks passing, with title attractiveness pending and ambiance too simple despite distinguishable routes. Richer retained scenery and title refinement committed; revised CI passed. Owner subsequently accepted general testing and transferred residual dynamic title, sound and capability feedback to M11. Sprites and firing accepted as-is. Owner also requested increased movement area and cave/labyrinth-like routes. These alter gameplay geometry and are proposed as the first M11 slice, before adding content; see [M11 navigation priority](M11-navigation-priority.md). No simulation changes in M10. See [validation evidence](../../implementation/M10-validation.md).
+
+## Closure decision
+
+On November 30, 2026, owner accepted general M10 testing and explicitly moved dynamic title, continuous sound and stronger capability acquisition/active/expiry feedback into M11. See [validation record](../../implementation/M10-validation.md) for evidence limits and [M11 immersive arcade scope](M11-navigation-priority.md) for carryover. No merge authorization yet.

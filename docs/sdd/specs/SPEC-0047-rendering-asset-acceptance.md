@@ -1,6 +1,6 @@
 # SPEC-0047 — Rendering architecture, asset pipeline and acceptance
 
-Status: Accepted — owner approved M10 as one batch on 2026-11-28
+Status: Implemented — general owner acceptance; documented evidence limits
 Milestone: M10
 Intent: EXP-07, EXP-08 and supporting engineering intent.
 
@@ -11,3 +11,7 @@ Intent: EXP-07, EXP-08 and supporting engineering intent.
 - R5: Compare equivalent M9 and M10 gameplay on named available devices, note observed frame pacing/memory and any regression; capture numerical measurements where available, do not invent budgets/results. Fix noticeable regressions now; formal deferred M9 baseline/current profiling remains M15. Owner verifies art/readability, controls, enjoyment and visual coherence before merge. No public distribution.
 
 Acceptance trace: R1 core regression suite and code review; R2 lifecycle/invariant tests; R3 asset manifest and checks; R4 CI and screenshot evidence; R5 physical device acceptance. Document limitations and actual tested SHA.
+
+## Closure evidence
+
+Owner accepted general M10 testing on 2026-11-30. Revised candidate `10516c90c1450f16af5a559d1823965378c97b1a` passed both workflows. See [M10 validation](../../implementation/M10-validation.md) for exact historical checklist, general closure decision, screenshot/device evidence limits and explicitly transferred M11 experience work. No individual retest or quantitative performance claim inferred. Final documentation-head CI and merge authorization pending.

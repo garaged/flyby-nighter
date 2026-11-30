@@ -1,6 +1,6 @@
 # SPEC-0046 — HUD, menus, icon and launch
 
-Status: Accepted — owner approved M10 as one batch on 2026-11-28
+Status: Implemented — general owner acceptance; documented evidence limits
 Milestone: M10
 Intent: EXP-01, EXP-03, EXP-04, EXP-07, EXP-08.
 
@@ -11,3 +11,7 @@ Intent: EXP-01, EXP-03, EXP-04, EXP-07, EXP-08.
 - R5: Reuse layout calculation and style tokens; separate content from placement; support orientation/resize and avoid fixed-width assumptions.
 
 Acceptance: pure layout bounds/non-overlap tests at representative phone/tablet/mac sizes, view snapshot evidence and actual-device screenshots; keyboard/touch selection/start/retry/score/reset/mute regression; verify icon catalog completeness and simulator build. Final marketing screenshots/store metadata deferred M16.
+
+## Closure evidence
+
+Owner accepted general M10 testing on 2026-11-30. Revised candidate `10516c90c1450f16af5a559d1823965378c97b1a` passed both workflows. See [M10 validation](../../implementation/M10-validation.md) for exact historical checklist, general closure decision, screenshot/device evidence limits and explicitly transferred M11 experience work. No individual retest or quantitative performance claim inferred. Final documentation-head CI and merge authorization pending.

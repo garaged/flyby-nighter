@@ -1,6 +1,6 @@
 # SPEC-0042 — Visual language and semantic palette
 
-Status: Accepted — owner approved M10 as one batch on 2026-11-28
+Status: Implemented — general owner acceptance; documented evidence limits
 Milestone: M10
 Intent: EXP-01, EXP-02, EXP-07.
 
@@ -10,3 +10,7 @@ Intent: EXP-01, EXP-02, EXP-07.
 - R4: Original industrial illustrated 2.5D direction, readable at phone scale. Use native typography; avoid protected asset/name/layout imitation.
 
 Acceptance: tests for token uniqueness, role completeness, valid colors and defined contrast pairs; grayscale and actual-device screenshots of combat/HUD; visual approval of coherent direction and non-color cues. No changes to core.
+
+## Closure evidence
+
+Owner accepted general M10 testing on 2026-11-30. Revised candidate `10516c90c1450f16af5a559d1823965378c97b1a` passed both workflows. See [M10 validation](../../implementation/M10-validation.md) for exact historical checklist, general closure decision, screenshot/device evidence limits and explicitly transferred M11 experience work. No individual retest or quantitative performance claim inferred. Final documentation-head CI and merge authorization pending.
