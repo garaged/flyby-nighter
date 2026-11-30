@@ -38,8 +38,8 @@ struct ArcadeLayout: Equatable {
     var titleHeroY: Double { overlayHeight * 0.175 }
     var titleHeroScale: Double { min(0.68, overlayHeight * 0.13 / 72) }
     var titleRouteY: Double { overlayHeight * 0.015 }
-    var titleDetailsTop: Double { -overlayHeight * 0.035 }
-    var titleDetailsHeight: Double { overlayHeight * 0.12 }
+    var titleDetailsTop: Double { -overlayHeight * 0.025 }
+    var titleDetailsHeight: Double { overlayHeight * 0.115 }
     var titleCardTop: Double { overlayHeight * 0.075 }
-    var titleCardBottom: Double { -overlayHeight * 0.165 }
+    var titleCardBottom: Double { -overlayHeight * 0.15 }
 }
