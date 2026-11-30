@@ -1,6 +1,6 @@
 # SPEC-0049 — Authored cave topology and terrain collision
 
-Status: Proposed
+Status: Accepted — owner approved 2026-11-30
 Milestone: M11-A
 Intent: EXP-02, EXP-03, EXP-05.
 

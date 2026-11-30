@@ -49,21 +49,21 @@
 | SPEC-0046 | HUD, menus, icon and launch | Implemented | M10 | Responsive UI and original branding. |
 | SPEC-0047 | Rendering architecture, asset pipeline and acceptance | Implemented | M10 | Retained rendering, provenance and regression gates. |
 
-| SPEC-0048 | Flight space, world coordinates and camera | Proposed | M11 | See M11 detailed contract. |
-| SPEC-0049 | Authored cave topology and terrain collision | Proposed | M11 | See M11 detailed contract. |
-| SPEC-0050 | Route navigation, pacing and compatibility | Proposed | M11 | See M11 detailed contract. |
-| SPEC-0051 | Living title and continuous presentation | Proposed | M11 | See M11 detailed contract. |
-| SPEC-0052 | Original layered audio and lifecycle | Proposed | M11 | See M11 detailed contract. |
-| SPEC-0053 | Capability activation, active feedback and expiry | Proposed | M11 | See M11 detailed contract. |
+| SPEC-0048 | Flight space, world coordinates and camera | Accepted | M11 | See M11 detailed contract. |
+| SPEC-0049 | Authored cave topology and terrain collision | Accepted | M11 | See M11 detailed contract. |
+| SPEC-0050 | Route navigation, pacing and compatibility | Accepted | M11 | See M11 detailed contract. |
+| SPEC-0051 | Living title and continuous presentation | Accepted | M11 | See M11 detailed contract. |
+| SPEC-0052 | Original layered audio and lifecycle | Accepted | M11 | See M11 detailed contract. |
+| SPEC-0053 | Capability activation, active feedback and expiry | Accepted | M11 | See M11 detailed contract. |
 | SPEC-0054 | Distinct content and boss encounters | Proposed | M11 | See M11 detailed contract. |
-| SPEC-0055 | Integrated immersive arcade acceptance | Proposed | M11 | See M11 detailed contract. |
+| SPEC-0055 | Integrated immersive arcade acceptance | Accepted | M11 | See M11 detailed contract. |
 
 ## Next-cycle planning
 
-The [M9–M16 roadmap](roadmap.md) records accepted product direction; the [player experience](player-experience.md) is the primary product discussion artifact. The [M9 plan](milestones/M9-advanced-gameplay.md) has accepted specifications SPEC-0037 through SPEC-0041; owner accepted the entire M9 proposal. See [baseline review](../implementation/M9-baseline-review.md). Historical M0/M1 implementation and local acceptance are documented in [M0 scaffold evidence](../implementation/M0-apple-scaffold.md) and [M1 validation](../implementation/M1-validation.md). The original Proposed labels are retained where per-criterion evidence is incomplete; this is a historical documentation gap, not a claim that those milestones have no implementation. M9 functional specs 0037–0040 have passed automated and owner-reported manual acceptance. SPEC-0041 Implemented with qualitative alpha acceptance and a documented M15 profiling deferral; M9 merged after closure-head CI passed. [M10 visual redesign](milestones/M10-visual-redesign.md) SPEC-0042–0047 implemented and general owner acceptance recorded, with dynamic title, audiovisual continuity and capability feedback transferred to [M11](milestones/M11-navigation-priority.md). Evidence limitations in [M10 validation](../implementation/M10-validation.md); final CI and merge authorization pending. See [M9 validation](../implementation/M9-validation.md).
+The [M9–M16 roadmap](roadmap.md) records accepted product direction; the [player experience](player-experience.md) is the primary product discussion artifact. The [M9 plan](milestones/M9-advanced-gameplay.md) has accepted specifications SPEC-0037 through SPEC-0041; owner accepted the entire M9 proposal. See [baseline review](../implementation/M9-baseline-review.md). Historical M0/M1 implementation and local acceptance are documented in [M0 scaffold evidence](../implementation/M0-apple-scaffold.md) and [M1 validation](../implementation/M1-validation.md). The original Proposed labels are retained where per-criterion evidence is incomplete; this is a historical documentation gap, not a claim that those milestones have no implementation. M9 functional specs 0037–0040 have passed automated and owner-reported manual acceptance. SPEC-0041 Implemented with qualitative alpha acceptance and a documented M15 profiling deferral; M9 merged after closure-head CI passed. [M10 visual redesign](milestones/M10-visual-redesign.md) SPEC-0042–0047 implemented and general owner acceptance recorded, with dynamic title, audiovisual continuity and capability feedback transferred to [M11](milestones/M11-navigation-priority.md). Evidence limitations in [M10 validation](../implementation/M10-validation.md); M10 merged after final CI passed. See [M9 validation](../implementation/M9-validation.md).
 
 ## Implementation rule
 
 No gameplay code should start until the relevant milestone specs are accepted or explicitly narrowed for a spike.
 
-M11 detailed planning: [immersive arcade milestone](milestones/M11-immersive-arcade.md), [baseline review](../implementation/M11-baseline-review.md). Scope direction owner-approved; detailed mechanics Proposed. Planning branch temporarily based on reviewed M10 closure head pending merge; synchronize with merged main before code.
+M11 detailed planning: [immersive arcade milestone](milestones/M11-immersive-arcade.md), [baseline review](../implementation/M11-baseline-review.md). Owner accepted SPEC-0048–0053 and SPEC-0055 on 2026-11-30; SPEC-0054 remains Proposed pending boss details. M10 merged at 1817cb4efc214bc92412436b346ee2f325fdb5a0.

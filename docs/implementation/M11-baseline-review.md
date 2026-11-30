@@ -21,3 +21,7 @@ Recommend auto-scroll with real caves and optional fork/rejoin rather than free-
 ## Verification plan
 
 Read existing tests and score store before modifying. Capture actual equivalent device M10 baseline if available; no numerical baseline invented. Keep deterministic legacy route fixtures. Review actual M10 closure CI and main before opening M11 PR; initial planning branch does not authorize bypassing the merge gate. See SPEC-0048–0055 and milestone plan.
+
+## M10 closure and M11 approval
+
+M10 merged at `1817cb4efc214bc92412436b346ee2f325fdb5a0` after closure head `9605e94e016a14c8bcb2ee9499c6c947c157ac11` passed CI and Mobile CI on rerun. Owner approved the proposed M11 navigation and audiovisual scope on 2026-11-30. Boss attack semantics remain a later product decision.

@@ -1,6 +1,6 @@
 # SPEC-0055 — Integrated immersive arcade acceptance
 
-Status: Proposed
+Status: Accepted — owner approved 2026-11-30
 Milestone: M11
 Intent: EXP-01–05, EXP-07 and supporting engineering.
 

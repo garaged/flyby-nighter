@@ -1,6 +1,6 @@
 # SPEC-0052 — Original layered audio and lifecycle
 
-Status: Proposed
+Status: Accepted — owner approved 2026-11-30
 Milestone: M11-B
 Intent: EXP-01, EXP-02, EXP-03, EXP-07.
 

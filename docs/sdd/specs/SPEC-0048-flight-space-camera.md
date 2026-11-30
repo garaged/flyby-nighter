@@ -1,6 +1,6 @@
 # SPEC-0048 — Flight space, world coordinates and camera
 
-Status: Proposed
+Status: Accepted — owner approved 2026-11-30
 Milestone: M11-A
 Intent: EXP-01, EXP-02, EXP-07. The visible flight space should actually be usable.
 

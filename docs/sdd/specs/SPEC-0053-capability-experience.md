@@ -1,6 +1,6 @@
 # SPEC-0053 — Capability activation, active feedback and expiry
 
-Status: Proposed
+Status: Accepted — owner approved 2026-11-30
 Milestone: M11-B
 Intent: EXP-02, EXP-03, EXP-04, EXP-07.
 

@@ -1,6 +1,6 @@
 # SPEC-0051 — Living title and continuous presentation
 
-Status: Proposed
+Status: Accepted — owner approved 2026-11-30
 Milestone: M11-B
 Intent: EXP-01, EXP-03, EXP-05, EXP-07.
 

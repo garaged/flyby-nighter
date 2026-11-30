@@ -1,6 +1,6 @@
 # M11 — Immersive arcade experience
 
-Status: Proposed detailed mechanics; owner approved the M11 direction and requested continuation on 2026-11-30. Planning branch temporarily based on reviewed M10 closure head 9605e94e016a14c8bcb2ee9499c6c947c157ac11, pending M10 merge. Before production work, synchronize with verified merged main and confirm detailed acceptance. No gameplay changes authorized by this planning commit alone.
+Status: Navigation, presentation, audio and capability contracts accepted by owner on 2026-11-30. M10 merged at 1817cb4efc214bc92412436b346ee2f325fdb5a0. Boss attack details remain a later product decision under SPEC-0054.
 
 ## Intent and order
 

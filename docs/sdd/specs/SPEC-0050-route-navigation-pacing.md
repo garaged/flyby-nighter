@@ -1,6 +1,6 @@
 # SPEC-0050 — Route navigation, pacing and compatibility
 
-Status: Proposed
+Status: Accepted — owner approved 2026-11-30
 Milestone: M11-A
 Intent: EXP-02, EXP-04, EXP-05.
 
