@@ -20,7 +20,7 @@ public struct VisualIdentity: Equatable, Sendable {
 
     public static let current = VisualIdentity(
         appTitle: "Flyby Nighter",
-        tagline: "Arcade night flight, rebuilt for first-testers.",
+        tagline: "Arcade night flight. Chase the next run.",
         moodWords: [
             "neon",
             "night-flight",

@@ -12,12 +12,6 @@ printf '==> swift test\n'
 swift test
 
 printf '==> iPhone/iPad Simulator build\n'
-xcodebuild \
-  -project Apps/FlybyNighterMobile/FlybyNighterMobile.xcodeproj \
-  -scheme FlybyNighterMobile \
-  -sdk iphonesimulator \
-  -destination 'generic/platform=iOS Simulator' \
-  CODE_SIGNING_ALLOWED=NO \
-  build
+make mobile-build
 
 printf '==> first-tester validation passed\n'

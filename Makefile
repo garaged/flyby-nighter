@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: validate build test mobile-build run-macos run-macos-reset run-macos-muted package-first-tester clean-first-tester
+.PHONY: validate validate-art build test mobile-build run-macos run-macos-reset run-macos-muted package-first-tester clean-first-tester
 
 validate:
 	bash scripts/first-tester/validate.sh
@@ -11,7 +11,10 @@ build:
 test:
 	swift test
 
-mobile-build:
+validate-art:
+	bash scripts/art/validate-assets.sh
+
+mobile-build: validate-art
 	xcodebuild \
 		-project Apps/FlybyNighterMobile/FlybyNighterMobile.xcodeproj \
 		-scheme FlybyNighterMobile \

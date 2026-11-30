@@ -16,11 +16,13 @@ Start here:
 
 ## Current target
 
-M9 advanced gameplay and combat (0.9.0 gameplay alpha) passed automated and owner-reported manual acceptance. Quantitative performance profiling is tracked for M15; next target is M10 professional visual redesign.
+M9 advanced gameplay and combat (0.9.0 gameplay alpha) passed automated and owner-reported manual acceptance. Quantitative performance profiling is tracked for M15; M10 professional visual redesign (0.10.0 visual alpha) passed revised CI and general owner acceptance; closure-head CI and merge authorization pending. M11 prioritizes actual cave navigation, expanded flight space, dynamic title, continuous sound and capability feedback.
 
 - [Development roadmap M9–M16](docs/sdd/roadmap.md)
 - [Engineering contract](docs/sdd/engineering-contract.md)
 - [M9 milestone plan](docs/sdd/milestones/M9-advanced-gameplay.md)
+- [M10 visual redesign](docs/sdd/milestones/M10-visual-redesign.md) and [validation](docs/implementation/M10-validation.md)
+- [M11 immersive arcade experience](docs/sdd/milestones/M11-navigation-priority.md)
 
 Local validation: `make validate`; packaging: `make package-first-tester`. Public distribution remains deferred. See [M9 validation and playtest matrix](docs/implementation/M9-validation.md).
 

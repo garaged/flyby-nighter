@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Flyby Nighter — original icon candidate</title>
+  <defs>
+    <radialGradient id="night"><stop stop-color="#24364A"/><stop offset="1" stop-color="#050812"/></radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F1F6FC"/><stop offset=".5" stop-color="#A9CDDC"/><stop offset="1" stop-color="#3E596E"/></linearGradient>
+    <linearGradient id="exhaust"><stop stop-color="#4DEBFF" stop-opacity="0"/><stop offset="1" stop-color="#D1FAFF"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#night)"/>
+  <g fill="none" stroke="#24364A" stroke-width="36"><path d="M-40 290L290 0M-40 740L740 0M290 1024L1024 290M740 1024L1064 700"/></g>
+  <g transform="translate(512 512) rotate(-24)">
+    <path d="M-400 0L-140 -72L-140 72Z" fill="url(#exhaust)"/>
+    <path d="M305 0L110 98L-50 260L-235 165L-144 0L-235 -165L-50 -260L110 -98Z" fill="#3E596E" stroke="#A9CDDC" stroke-width="16" stroke-linejoin="round"/>
+    <path d="M275 0L54 78L-147 68L-147 -68L54 -78Z" fill="url(#metal)" stroke="#D1FAFF" stroke-width="8"/>
+    <path d="M144 0L-12 57L-88 0L-12 -57Z" fill="#4DEBFF" stroke="#111C2A" stroke-width="10"/>
+    <path d="M-190 -132L-105 -83M-190 132L-105 83" stroke="#4DEBFF" stroke-width="18" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -45,8 +45,8 @@ final class PlaytestGuideTests: XCTestCase {
 
         XCTAssertEqual(guide.releaseIdentity, .firstTester)
         XCTAssertTrue(text.contains("Flyby Nighter"))
-        XCTAssertTrue(text.contains("0.9.0"))
-        XCTAssertTrue(text.contains("m9-dev"))
+        XCTAssertTrue(text.contains("0.10.0"))
+        XCTAssertTrue(text.contains("m10-dev"))
         XCTAssertTrue(text.contains("first-tester"))
     }
 
