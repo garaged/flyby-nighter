@@ -1,6 +1,6 @@
 # M10 — implementation and validation record
 
-Status: Visual alpha candidate implemented; prior integrated and native-export CI passed. Fresh final-head verification and physical-device acceptance pending.
+Status: Owner reported 15/16 functional visual checks passed; title and ambiance revisions awaiting verification. M10 remains open.
 
 Baseline: M9 merged `f1620f477f1a37b337b668d8a92ba6fe7f8bf64c`. Owner accepted M10 on 2026-11-28. No change to M9 simulation, routes, scoring or input contracts is intended.
 
@@ -20,7 +20,7 @@ Baseline: M9 merged `f1620f477f1a37b337b668d8a92ba6fe7f8bf64c`. Owner accepted M
 - `8bbe2973160ed277b07f7a8818e3302733ef7ec5`: CI [46216904339](https://github.com/garaged/flyby-nighter/actions/runs/46216904339) and Mobile CI [46216904357](https://github.com/garaged/flyby-nighter/actions/runs/46216904357) passed. Includes first integrated art, retained nodes, parallax, adaptive layout and reduced motion.
 - `f668107213ea07fb5005f233b9c624d5932fb519`: additional feedback, title actions and icon source committed; CI [46217035997](https://github.com/garaged/flyby-nighter/actions/runs/46217035997) and Mobile CI [46217035959](https://github.com/garaged/flyby-nighter/actions/runs/46217035959) were in progress at last observation. No pass claimed.
 - Existing M9 core suite remains required, including both route completion witnesses.
-- Version 0.10.0/m10-dev and mobile build 3 selected for the local visual alpha; no distribution changes. Fresh checks required.
+- Version 0.10.0/m10-dev and mobile build 3 selected for the local visual alpha; no distribution changes. Initial visual alpha final-head checks passed; revision checks required.
 
 ## Remaining engineering work
 
@@ -44,3 +44,19 @@ Owner agreed to proceed with displayed candidates. No final in-game visual accep
 - Visual candidate `1a94a59fb0ccc2713df49a45557f0431d5918cbe`: CI 46217098170 and Mobile CI 46217098206 passed.
 - Icon generation initially failed because native conversion retained alpha; strict validation remained enabled. Explicit CoreGraphics RGB flattening fixed the export. `12cc1b882340cdb5f9f702ff8f7566598e223764`: CI [46218608277](https://github.com/garaged/flyby-nighter/actions/runs/46218608277) and Mobile CI [46218608308](https://github.com/garaged/flyby-nighter/actions/runs/46218608308) passed, including compact layout, gate phase and feedback budget tests, launch storyboard and generated opaque icon. The final raster is checked in after verifying SHA-256 and PNG header; see [asset provenance](../art/M10-provenance.md).
 - Final candidate switches to a checked-in icon and removes temporary generator phase/log output, adds `make validate-art` and updates identity to 0.10.0/m10-dev, mobile build 3. Re-run all checks against new head. No actual device screenshot or measured improvement claimed.
+
+## Owner visual review — 2026-11-30
+
+The referenced alpha candidate was `19e43a9896abf338ffeee3219eac6aad272ea2d3`; CI 46218914335 and Mobile CI 46218914327 both passed. Owner did not separately supply the local SHA/device models or OS versions. Three user-provided screenshots show Neon Rift gameplay in a wide view, Glass Tide gameplay in a macOS window, and Glass Tide completion. No title capture was supplied. Image files are not committed to the repository.
+
+A — Visual identity: 4/4 PASS (ships/enemies, gift symbols, projectile distinction, route atmosphere distinction).
+
+B — Animation/feedback: 4/4 PASS (parallax, enemy/gate readability, combat effects, shield/recovery).
+
+C — Interface: 3/4 PASS (Play/Replay/Retry, HUD/results, icon/launch); PENDING: attractive title and route selection.
+
+D — Regression/performance: 4/4 PASS (both routes completable, responsive directional/touch controls, portrait/landscape/desktop resize, satisfactory performance/memory versus M9).
+
+Qualitative owner feedback: sprites and firing are fine; ambiance remains too simple; ship movement area is too limited; routes feel plain and straight, should feel more like a labyrinth or cave. Do not interpret passing atmosphere distinction as approval of atmospheric quality. Keep M10 open. Existing screenshots show highly repetitive background motifs and a tiny player relative to the apparent world; the uniformly fitted 400x600 logical playfield and 48...320 horizontal center bounds explain the restricted visible movement, especially wide screens. Changing actual geometry requires a separate accepted gameplay contract; no change to core in M10. See proposed [M11 flight space and cave topology priority](../sdd/milestones/M11-navigation-priority.md).
+
+M10 revision: replace single repeating background motif with retained six-module sequences, native low-resolution gradient atmosphere, route-specific recessed machinery/vents/conduits and layered fractured glass details. Update title hierarchy, enlarged hero ship, route-accent card, wider Play action, responsive slots. Keep accepted sprites, HUD/results and controls. Revised visual acceptance requires title/ambiance review, plus quick readability, both-route and performance regression checks. Automated verification of revision pending. No merge authorization or measured performance claim.

@@ -38,3 +38,7 @@ No simulation rule, encounter placement, score policy, difficulty or control cha
 ## Implementation progress
 
 Visual alpha candidates integrated, original icon approved to proceed and native export validated; static catalog and launch assets committed. See [validation record](../../implementation/M10-validation.md) for exact CI evidence and remaining device review. All specs remain Accepted until final manual and exact-head evidence.
+
+## Visual alpha feedback and remediation (2026-11-30)
+
+Owner reported 15/16 functional checks passing, with title attractiveness pending and ambiance too simple despite distinguishable routes. Keep M10 open for richer retained scenery and title refinement. Sprites and firing accepted as-is. Owner also requested increased movement area and cave/labyrinth-like routes. These alter gameplay geometry and are proposed as the first M11 slice, before adding content; see [M11 navigation priority](M11-navigation-priority.md). No simulation changes in M10. See [validation evidence](../../implementation/M10-validation.md).

@@ -50,3 +50,7 @@ Before each milestone, review current main, existing tests and prior decisions; 
 ## M9 closure note
 
 Owner accepted the 0.9.0 gameplay alpha with good playability, satisfactory qualitative performance/memory and feedback that the game remains simple. Named device/OS and numerical performance evidence are deferred to M15 (regression screening remains required in M10–M14). Preserve the accepted M9 control and gameplay contracts while improving presentation and content. See [M9 validation](../implementation/M9-validation.md).
+
+## M10 playtest feedback — proposed M11 priority change
+
+Owner review on 2026-11-30: sprites/firing and functional gameplay acceptable; ambiance remains simple; movement occupies too little of the apparent world; routes should feel like a labyrinth or cave rather than straight paths. M10 remains open for visual remediation. Before expanding the number of routes or bosses, propose M11-A: responsive flight space and navigable authored cave topology; see [navigation priority](milestones/M11-navigation-priority.md). M11 content targets remain aspirational and subordinate to this foundation. This is a proposed scope refinement, not an accepted detailed mechanic; no M11 implementation before M10 closure and owner approval.

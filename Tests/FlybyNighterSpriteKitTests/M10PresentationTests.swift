@@ -14,6 +14,13 @@ final class M10PresentationTests: XCTestCase {
             XCTAssertGreaterThan(l.detailsHeight, 20)
             XCTAssertGreaterThan(l.instructionHeight, 20)
             XCTAssertGreaterThanOrEqual(l.instructionTop - l.instructionHeight, -l.overlayHeight / 2)
+            XCTAssertGreaterThan(l.titleEyebrowY, l.titleWordmarkY)
+            XCTAssertGreaterThan(l.titleWordmarkY - l.overlayHeight * 0.045, l.titleHeroY + 36 * l.titleHeroScale)
+            XCTAssertGreaterThan(l.titleHeroY - 36 * l.titleHeroScale, l.titleCardTop)
+            XCTAssertGreaterThan(l.titleCardTop, l.titleRouteY)
+            XCTAssertGreaterThan(l.titleRouteY - l.overlayHeight * 0.025, l.titleDetailsTop)
+            XCTAssertGreaterThan(l.titleDetailsTop - l.titleDetailsHeight, l.titleCardBottom)
+            XCTAssertGreaterThan(l.titleCardBottom, l.actionY + l.actionHeight / 2)
         }
     }
 

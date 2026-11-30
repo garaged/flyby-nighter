@@ -86,3 +86,7 @@ Trace each accepted feature contract to an EXP ID and intent, or explicitly docu
 ## First product review — M9
 
 Review a single example run end to end, including the initial input discovery, first enemy encounter, a tactical gift, an environmental threat, damage, successful recovery or loss, and the score/retry screen. Decide how directional shooting should feel on touch, how gifts alter decisions, how forgiving damage should be and what behavior deserves a combo. The agent will inspect the current implementation first and present concrete options grounded in existing behavior. No gameplay code is authorized by this document alone.
+
+## M10 playtest observation and proposed next experience
+
+The owner reports the ship and firing feel good, but the apparent environment exceeds the actual movement area and routes are too straight. The proposed M11 experience is piloting through a real passage: approach a bend, choose a safe altitude, fly through a narrowing, emerge into a chamber, dodge an enemy around a wall and anticipate the next opening. Environment shapes must be authoritative navigable geometry rather than decoration. Retain simple input, immediate retries and readable warnings. See [M11 navigation priority](milestones/M11-navigation-priority.md) for the proposed scope; detailed product decisions remain pending.

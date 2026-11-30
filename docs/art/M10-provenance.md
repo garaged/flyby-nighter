@@ -19,3 +19,8 @@ bash scripts/art/export-icon.sh docs/art/M10-icon-candidate.svg /tmp/FlybyNighte
 ```
 
 Review actual artwork and small-size legibility before replacing the checked-in raster; exporter versions can produce different bytes. Update the checksum only after intentional approved art replacement. `make validate-art` checks the committed checksum, PNG dimensions, color type and absence of alpha. It does not need to regenerate the icon. Native platform typography only; no font files distributed. No third-party images, external asset services or downloaded art. Final actual-device appearance, icon sizing and launch screenshot evidence remain pending.
+
+
+## November 30 visual refinement
+
+Original atmosphere gradient is generated locally using CoreGraphics; modular machinery, support, conduit and glass facet shapes remain project-authored AI-assisted vector geometry. Title route card and hero composition reuse the original ship and semantic palette. No external imagery or new binary assets. In-game appearance still requires owner review.

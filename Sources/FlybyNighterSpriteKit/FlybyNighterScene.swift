@@ -420,10 +420,10 @@ public final class FlybyNighterScene: SKScene {
         titleLabel.position = CGPoint(x: centerX, y: centerY + CGFloat(l.titleY))
         previewShip.position = CGPoint(x: centerX, y: centerY + CGFloat(l.previewY))
         previewShip.setScale(l.compact ? 0.62 : 0.78)
-        titleEyebrow.position = CGPoint(x: centerX, y: centerY + panelHeight * 0.43)
-        routeCard.position = CGPoint(x: centerX, y: centerY + panelHeight * 0.045)
-        routeCard.path = CGPath(roundedRect: CGRect(x: -panelWidth * 0.44, y: -panelHeight * 0.12,
-            width: panelWidth * 0.88, height: panelHeight * 0.24), cornerWidth: 10, cornerHeight: 10, transform: nil)
+        titleEyebrow.position = CGPoint(x: centerX, y: centerY + CGFloat(l.titleEyebrowY))
+        routeCard.position = CGPoint(x: centerX, y: centerY)
+        routeCard.path = CGPath(roundedRect: CGRect(x: -panelWidth * 0.44, y: CGFloat(l.titleCardBottom),
+            width: panelWidth * 0.88, height: CGFloat(l.titleCardTop - l.titleCardBottom)), cornerWidth: 10, cornerHeight: 10, transform: nil)
         routeLabel.fontSize = l.compact ? 14 : 18
         routeLabel.position = CGPoint(x: centerX, y: centerY + CGFloat(l.routeY))
         resultLabel.position = CGPoint(x: centerX, y: centerY + CGFloat(l.detailsTop))
@@ -736,11 +736,12 @@ public final class FlybyNighterScene: SKScene {
             actionLabel.text = "PLAY ROUTE"
             let l = layout
             let center = size.height / 2
-            previewShip.position.y = center + CGFloat(l.overlayHeight * 0.23)
-            titleLabel.position.y = center + CGFloat(l.overlayHeight * 0.34)
-            titleLabel.fontSize = CGFloat(l.titleFont)
-            routeLabel.position.y = center + CGFloat(l.overlayHeight * 0.075)
-            resultLabel.position.y = center - CGFloat(l.overlayHeight * 0.005)
+            previewShip.position.y = center + CGFloat(l.titleHeroY)
+            previewShip.setScale(CGFloat(l.titleHeroScale))
+            titleLabel.position.y = center + CGFloat(l.titleWordmarkY)
+            routeLabel.position.y = center + CGFloat(l.titleRouteY)
+            resultLabel.position.y = center + CGFloat(l.titleDetailsTop)
+            routeCard.strokeColor = accent.color.withAlphaComponent(0.45)
             titleLabel.text = playtestGuide.visualIdentity.appTitle
             routeLabel.text = "‹  \(selectedRouteDisplayName)  ›"
             resultLabel.text = titleGuideText
@@ -773,7 +774,10 @@ public final class FlybyNighterScene: SKScene {
                 routeLabel.fontColor = ArcadeColor.warning.color
                 actionBackplate.fillColor = ArcadeColor.player.color
             }
-            let detailsHeight = game.state.runState == .title ? l.overlayHeight * 0.12 : l.detailsHeight
+            let isTitle = game.state.runState == .title
+            fit(titleLabel, font: CGFloat(l.titleFont), width: CGFloat(l.overlayWidth - 28), height: CGFloat(l.overlayHeight * 0.09))
+            fit(routeLabel, font: l.compact ? 14 : 18, width: CGFloat(l.overlayWidth * 0.82), height: CGFloat(l.overlayHeight * 0.05))
+            let detailsHeight = isTitle ? l.titleDetailsHeight : l.detailsHeight
             fit(resultLabel, font: CGFloat(l.bodyFont), width: CGFloat(l.overlayWidth - 28), height: CGFloat(detailsHeight))
             fit(instructionLabel, font: l.compact ? 11 : 13, width: CGFloat(l.overlayWidth - 28), height: CGFloat(l.instructionHeight))
         }

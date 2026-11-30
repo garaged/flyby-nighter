@@ -34,7 +34,7 @@ final class RouteBackdropNode: SKNode {
         removeAllChildren()
         configuredRoute = style.routeID
         configuredSize = size
-        let base = SKSpriteNode(texture: atmosphereTexture(glass: style.routeID == .glassTide), size: size)
+        let base = SKSpriteNode(texture: atmosphereTexture(glass: style.routeID == .glassTide), color: ArcadeColor.void.color, size: size)
         base.anchorPoint = .zero
         base.zPosition = -1
         addChild(base)
@@ -66,12 +66,12 @@ final class RouteBackdropNode: SKNode {
     }
 
     /// Small cached texture; no per-frame rasterization or external resources.
-    private func atmosphereTexture(glass: Bool) -> SKTexture {
+    private func atmosphereTexture(glass: Bool) -> SKTexture? {
         let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         guard let ctx = CGContext(data: nil, width: 128, height: 256, bitsPerComponent: 8,
                                   bytesPerRow: 0, space: space,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-            return SKTexture()
+            return nil
         }
         let center = glass ? SKColor(red: 0.13, green: 0.15, blue: 0.24, alpha: 1)
                            : SKColor(red: 0.065, green: 0.14, blue: 0.20, alpha: 1)
@@ -79,7 +79,7 @@ final class RouteBackdropNode: SKNode {
         if let gradient = CGGradient(colorsSpace: space, colors: colors, locations: [0, 0.51, 1]) {
             ctx.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
         }
-        guard let image = ctx.makeImage() else { return SKTexture() }
+        guard let image = ctx.makeImage() else { return nil }
         return SKTexture(cgImage: image)
     }
 

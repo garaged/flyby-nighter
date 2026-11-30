@@ -31,4 +31,15 @@ struct ArcadeLayout: Equatable {
     var detailsHeight: Double { max(1, detailsTop - actionY - actionHeight / 2 - 5) }
     var instructionTop: Double { actionY - actionHeight / 2 - 7 }
     var instructionHeight: Double { max(1, instructionTop + overlayHeight / 2 - 7) }
+
+    // Dedicated title slots: eyebrow, wordmark, hero, route card, action and help.
+    var titleEyebrowY: Double { overlayHeight * 0.43 }
+    var titleWordmarkY: Double { overlayHeight * 0.33 }
+    var titleHeroY: Double { overlayHeight * 0.175 }
+    var titleHeroScale: Double { min(0.68, overlayHeight * 0.13 / 72) }
+    var titleRouteY: Double { overlayHeight * 0.015 }
+    var titleDetailsTop: Double { -overlayHeight * 0.035 }
+    var titleDetailsHeight: Double { overlayHeight * 0.12 }
+    var titleCardTop: Double { overlayHeight * 0.075 }
+    var titleCardBottom: Double { -overlayHeight * 0.165 }
 }
