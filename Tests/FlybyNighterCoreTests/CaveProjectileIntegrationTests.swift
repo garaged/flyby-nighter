@@ -38,4 +38,15 @@ final class CaveProjectileIntegrationTests: XCTestCase {
         XCTAssertTrue(game.state.projectiles.isEmpty)
         XCTAssertGreaterThan(game.state.score, 0)
     }
+    func testFastProjectileResolvesHitBeforeOffscreenCulling() throws {
+        var c = try config(enemyY: 54)
+        c.bulletSpeed = 5000
+        c.offscreenProjectilePadding = 10
+        var game = FlybyNighterGame(config: c)
+        _ = game.startRun()
+        _ = game.update(deltaTime: 0.5, input: GameInput(isFiring: true, aim: .up))
+        XCTAssertEqual(game.state.enemies[0].removalReason, .defeated)
+        XCTAssertTrue(game.state.projectiles.isEmpty)
+    }
+
 }

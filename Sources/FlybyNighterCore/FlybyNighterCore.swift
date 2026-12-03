@@ -601,6 +601,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
 
         advanceProjectiles(deltaTime: deltaTime)
         events.append(contentsOf: resolveCollisions(deltaTime: deltaTime, previousPlayer: previousPlayer, previousEnemies: previousEnemies, previousProgress: previousProgress, firstNewProjectileID: firstNewProjectileID))
+        if config.caveProfile != nil { cullProjectiles() }
 
         if state.routeProgress >= config.routeLength, state.runState == .playing {
             state.runState = .completed
@@ -890,6 +891,10 @@ public struct FlybyNighterGame: Equatable, Sendable {
             state.projectiles[index].position.y += state.projectiles[index].velocity.y * deltaTime
         }
 
+        if config.caveProfile == nil { cullProjectiles() }
+    }
+
+    private mutating func cullProjectiles() {
         let maxVisibleX = config.playableBounds.maxX + config.offscreenProjectilePadding
         let minVisibleX = config.playableBounds.minX - config.offscreenProjectilePadding
         let maxVisibleY = config.playableBounds.maxY + config.offscreenProjectilePadding
