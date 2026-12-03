@@ -820,6 +820,14 @@ public struct FlybyNighterGame: Equatable, Sendable {
                 let position = state.enemies[index].position
                 guard position.x >= 0, position.x <= 400, position.y >= 0, position.y <= 600 else { continue }
             }
+            // An enemy cannot spawn a projectile from solid or unknown terrain.
+            if let cave = config.caveProfile {
+                let p = state.enemies[index].position
+                let world = Vector2(x: state.routeProgress + p.x, y: p.y)
+                guard let opening = cave.opening(at: world.x),
+                      world.y > opening.floor, world.y < opening.ceiling,
+                      cave.firstContact(from: world, to: world, radius: 5) == nil else { continue }
+            }
             guard let fireInterval = state.enemies[index].fireInterval, fireInterval > 0 else { continue }
             state.enemies[index].fireCooldownRemaining -= deltaTime
             guard state.enemies[index].fireCooldownRemaining <= 0 else { continue }

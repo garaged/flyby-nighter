@@ -99,4 +99,31 @@ final class CaveMovementIntegrationTests: XCTestCase {
         XCTAssertEqual(game.state.gifts[0].position.x, 90 - game.state.routeProgress, accuracy: 1e-9)
     }
 
+    func testEnemyInsideTerrainCannotFire() throws {
+        var c = try config()
+        c.initialContent = GameContent(enemies: [
+            EnemyState(id: 8, kind: .sentry, spawnProgress: 0,
+                position: Vector2(x: 90, y: 105), velocity: Vector2(),
+                hp: 1, collisionRadius: 5, fireCooldownRemaining: 0, fireInterval: 1)
+        ])
+        var game = FlybyNighterGame(config: c)
+        _ = game.startRun()
+        let events = game.update(deltaTime: 0.1)
+        XCTAssertFalse(events.contains(.enemyFired(enemyID: 8)))
+        XCTAssertTrue(game.state.projectiles.isEmpty)
+    }
+
+    func testEnemyInClearAirCanStillFire() throws {
+        var c = try config()
+        c.initialContent = GameContent(enemies: [
+            EnemyState(id: 8, kind: .sentry, spawnProgress: 0,
+                position: Vector2(x: 90, y: 80), velocity: Vector2(),
+                hp: 1, collisionRadius: 5, fireCooldownRemaining: 0, fireInterval: 1)
+        ])
+        var game = FlybyNighterGame(config: c)
+        _ = game.startRun()
+        let events = game.update(deltaTime: 0.1)
+        XCTAssertTrue(events.contains(.enemyFired(enemyID: 8)))
+    }
+
 }
