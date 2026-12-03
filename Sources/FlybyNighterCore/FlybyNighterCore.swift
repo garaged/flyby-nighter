@@ -91,6 +91,7 @@ public enum DamageSource: Equatable, Sendable {
     case enemyCollision
     case staticObstacle
     case pulseGate
+    case terrain
 }
 
 public enum EnemyRemovalReason: Equatable, Sendable {
@@ -411,6 +412,8 @@ public struct GameConfig: Equatable, Sendable {
     public var remainingHPBonus: Int
     public var initialContent: GameContent
     public var encounterStarts: [Double]
+    /// Optional world-space terrain; legacy routes remain unaffected when nil.
+    public var caveProfile: CaveProfile?
 
     public init(
         maxHP: Int = 3,
@@ -432,7 +435,8 @@ public struct GameConfig: Equatable, Sendable {
         completionScore: Int = 1_000,
         remainingHPBonus: Int = 100,
         initialContent: GameContent = .neonRift,
-        encounterStarts: [Double] = []
+        encounterStarts: [Double] = [],
+        caveProfile: CaveProfile? = nil
     ) {
         self.maxHP = maxHP
         self.initialPlayerPosition = initialPlayerPosition
@@ -454,6 +458,7 @@ public struct GameConfig: Equatable, Sendable {
         self.remainingHPBonus = remainingHPBonus
         self.initialContent = initialContent
         self.encounterStarts = encounterStarts
+        self.caveProfile = caveProfile
     }
 
     public static let m0 = GameConfig()
@@ -578,9 +583,12 @@ public struct FlybyNighterGame: Equatable, Sendable {
         state.elapsedTime += deltaTime
         events.append(contentsOf: advanceTimers(deltaTime: deltaTime))
         let previousPlayer = state.player.position
+        let previousProgress = state.routeProgress
         let previousEnemies = state.enemies.map(\.position)
         applyMovement(deltaTime: deltaTime, movement: input.movement)
         state.routeProgress = Swift.min(config.routeLength, state.routeProgress + config.routeSpeed * deltaTime)
+        events.append(contentsOf: resolveTerrainMovement(previousPlayer: previousPlayer, previousProgress: previousProgress))
+        guard state.runState == .playing else { return events }
         updateEncounter()
         events.append(contentsOf: spawnContent())
         advanceWorldContent(deltaTime: deltaTime)
@@ -703,6 +711,23 @@ public struct FlybyNighterGame: Equatable, Sendable {
             y: state.player.position.y + movement.y * config.playerSpeed * deltaTime
         )
         state.player.position = config.playableBounds.clamp(nextPosition)
+    }
+
+    /// Bridges screen-relative player positions into the authored route frame.
+    /// This first integration stops at contact; wall sliding and moving-wall
+    /// recovery require additional work before enabling terrain in real routes.
+    private mutating func resolveTerrainMovement(previousPlayer: Vector2, previousProgress: Double) -> [GameEvent] {
+        guard let cave = config.caveProfile else { return [] }
+        let start = Vector2(x: previousProgress + previousPlayer.x, y: previousPlayer.y)
+        let end = Vector2(x: state.routeProgress + state.player.position.x, y: state.player.position.y)
+        guard let contact = cave.firstContact(from: start, to: end, radius: config.playerCollisionRadius) else { return [] }
+        let dx = end.x - start.x, dy = end.y - start.y
+        let length = hypot(dx, dy)
+        // Keep a small gap to allow steering away on the next tick.
+        let fraction = max(0, contact.fraction - (length > 0 ? 0.01 / length : 0))
+        let safeWorld = Vector2(x: start.x + dx * fraction, y: start.y + dy * fraction)
+        state.player.position = Vector2(x: safeWorld.x - state.routeProgress, y: safeWorld.y)
+        return applyDamage(from: .terrain)
     }
 
     private mutating func spawnContent() -> [GameEvent] {
