@@ -81,4 +81,22 @@ final class CaveMovementIntegrationTests: XCTestCase {
         XCTAssertEqual(game.state.player.hp, 2)
     }
 
+    func testGiftMovementMatchesActualScrollWhenWallStopsCamera() throws {
+        var c = try config()
+        c.initialPlayerPosition = Vector2(x: 50, y: 55)
+        c.routeSpeed = 200
+        c.initialContent = GameContent(gifts: [
+            GiftState(id: 1, kind: .rapid, spawnProgress: 0, position: Vector2(x: 90, y: 20))
+        ])
+        c.caveProfile = try CaveProfile(sections: [
+            CaveSection(x: 0, floor: 0, ceiling: 100),
+            CaveSection(x: 200, floor: 0, ceiling: 40)
+        ], minimumRadius: 5, maximumSlope: 1)
+        var game = FlybyNighterGame(config: c)
+        _ = game.startRun()
+        _ = game.update(deltaTime: 0.5)
+        XCTAssertLessThan(game.state.routeProgress, 100)
+        XCTAssertEqual(game.state.gifts[0].position.x, 90 - game.state.routeProgress, accuracy: 1e-9)
+    }
+
 }

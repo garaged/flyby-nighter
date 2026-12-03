@@ -591,7 +591,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
         guard state.runState == .playing else { return events }
         updateEncounter()
         events.append(contentsOf: spawnContent())
-        advanceWorldContent(deltaTime: deltaTime)
+        advanceWorldContent(deltaTime: deltaTime, routeAdvance: state.routeProgress - previousProgress)
         let firstNewProjectileID = state.nextProjectileID
         events.append(contentsOf: fireEnemies(deltaTime: deltaTime))
 
@@ -766,7 +766,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
         return events
     }
 
-    private mutating func advanceWorldContent(deltaTime: TimeInterval) {
+    private mutating func advanceWorldContent(deltaTime: TimeInterval, routeAdvance: Double) {
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
             if state.enemies[index].approachWarningRemaining > 0 {
                 state.enemies[index].approachWarningRemaining = max(0, state.enemies[index].approachWarningRemaining - deltaTime)
@@ -777,7 +777,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
 
         for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected && !state.gifts[index].isExpired {
-            state.gifts[index].position.x -= config.routeSpeed * deltaTime
+            state.gifts[index].position.x -= config.caveProfile == nil ? config.routeSpeed * deltaTime : routeAdvance
         }
 
         for index in state.obstacles.indices where state.obstacles[index].isActive {
