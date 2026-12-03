@@ -18,6 +18,7 @@ public final class FlybyNighterScene: SKScene {
     private var touchInput = TouchCombatInput<ObjectIdentifier>()
     #endif
     private var lastUpdateTime: TimeInterval?
+    private var titleMotion = TitleMotion()
     private var playerFlashRemaining: TimeInterval = 0
     private var hudPulseRemaining: TimeInterval = 0
     private var didSetNewBest = false
@@ -105,6 +106,9 @@ public final class FlybyNighterScene: SKScene {
     public override func update(_ currentTime: TimeInterval) {
         let deltaTime = max(0, min(FixedStepDriver.maximumFrame, lastUpdateTime.map { currentTime - $0 } ?? 0))
         lastUpdateTime = currentTime
+        if game.state.runState == .title {
+            titleMotion.advance(deltaTime: deltaTime, reducedMotion: reducedMotion)
+        }
 
         let previousHP = game.state.player.hp
         let previousScore = game.state.score
@@ -557,7 +561,7 @@ public final class FlybyNighterScene: SKScene {
 
         routeBackdropNode.render(
             routeID: selectedRouteID,
-            routeProgress: game.state.routeProgress,
+            routeProgress: game.state.runState == .title ? titleMotion.backgroundProgress : game.state.routeProgress,
             routeLength: game.config.routeLength,
             sceneSize: size,
             visible: true,
@@ -736,7 +740,7 @@ public final class FlybyNighterScene: SKScene {
             actionLabel.text = "PLAY ROUTE"
             let l = layout
             let center = size.height / 2
-            previewShip.position.y = center + CGFloat(l.titleHeroY)
+            previewShip.position.y = center + CGFloat(l.titleHeroY + titleMotion.shipOffset(reducedMotion: reducedMotion))
             previewShip.setScale(CGFloat(l.titleHeroScale))
             titleLabel.position.y = center + CGFloat(l.titleWordmarkY)
             routeLabel.position.y = center + CGFloat(l.titleRouteY)
