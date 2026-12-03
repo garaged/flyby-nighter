@@ -600,7 +600,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
 
         advanceProjectiles(deltaTime: deltaTime)
-        events.append(contentsOf: resolveCollisions(deltaTime: deltaTime, previousPlayer: previousPlayer, previousEnemies: previousEnemies, firstNewProjectileID: firstNewProjectileID))
+        events.append(contentsOf: resolveCollisions(deltaTime: deltaTime, previousPlayer: previousPlayer, previousEnemies: previousEnemies, previousProgress: previousProgress, firstNewProjectileID: firstNewProjectileID))
 
         if state.routeProgress >= config.routeLength, state.runState == .playing {
             state.runState = .completed
@@ -903,13 +903,18 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
     }
 
-    private mutating func resolveCollisions(deltaTime: TimeInterval, previousPlayer: Vector2, previousEnemies: [Vector2], firstNewProjectileID: Int) -> [GameEvent] {
+    private mutating func resolveCollisions(deltaTime: TimeInterval, previousPlayer: Vector2, previousEnemies: [Vector2], previousProgress: Double, firstNewProjectileID: Int) -> [GameEvent] {
         guard state.runState == .playing else { return [] }
 
         var events: [GameEvent] = []
-        events.append(contentsOf: resolvePlayerProjectileHits(deltaTime: deltaTime, previousEnemies: previousEnemies, firstNewProjectileID: firstNewProjectileID))
-        guard state.runState == .playing else { return events }
-        events.append(contentsOf: resolveEnemyProjectileHits(deltaTime: deltaTime, previousPlayer: previousPlayer, firstNewProjectileID: firstNewProjectileID))
+        if config.caveProfile != nil {
+            events.append(contentsOf: resolveTerrainProjectiles(deltaTime: deltaTime, previousPlayer: previousPlayer,
+                previousEnemies: previousEnemies, previousProgress: previousProgress, firstNewProjectileID: firstNewProjectileID))
+        } else {
+            events.append(contentsOf: resolvePlayerProjectileHits(deltaTime: deltaTime, previousEnemies: previousEnemies, firstNewProjectileID: firstNewProjectileID))
+            guard state.runState == .playing else { return events }
+            events.append(contentsOf: resolveEnemyProjectileHits(deltaTime: deltaTime, previousPlayer: previousPlayer, firstNewProjectileID: firstNewProjectileID))
+        }
         guard state.runState == .playing else { return events }
         events.append(contentsOf: resolveEnemyBodyHits(previousPlayer: previousPlayer, previousEnemies: previousEnemies))
         guard state.runState == .playing else { return events }
@@ -917,6 +922,77 @@ public struct FlybyNighterGame: Equatable, Sendable {
         guard state.runState == .playing else { return events }
         events.append(contentsOf: resolveObstacleHits())
         return events
+    }
+
+    /// Terrain-enabled projectiles resolve earliest physical contact; terrain
+    /// wins ties. Legacy hit ordering is retained for configurations without caves.
+    private mutating func resolveTerrainProjectiles(deltaTime: TimeInterval, previousPlayer: Vector2,
+            previousEnemies: [Vector2], previousProgress: Double, firstNewProjectileID: Int) -> [GameEvent] {
+        guard let cave = config.caveProfile else { return [] }
+        var events: [GameEvent] = []
+        var removed = Set<Int>()
+        for projectile in state.projectiles {
+            let isNew = projectile.id >= firstNewProjectileID
+            let start = Vector2(x: projectile.position.x - projectile.velocity.x * deltaTime,
+                                y: projectile.position.y - projectile.velocity.y * deltaTime)
+            let worldStart = Vector2(x: start.x + (isNew ? state.routeProgress : previousProgress), y: start.y)
+            let worldEnd = Vector2(x: projectile.position.x + state.routeProgress, y: projectile.position.y)
+            let wall = cave.firstContact(from: worldStart, to: worldEnd, radius: projectile.collisionRadius)?.fraction
+            var earliest: Double?
+            var enemyIndex: Int?
+            if projectile.owner == .player {
+                for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
+                    let enemy = state.enemies[index]
+                    let before = isNew ? enemy.position : previousEnemies[index]
+                    if let hit = Self.sweptHitFraction(from: start, to: projectile.position,
+                            targetFrom: before, targetTo: enemy.position,
+                            radius: projectile.collisionRadius + enemy.collisionRadius),
+                       earliest == nil || hit < earliest! {
+                        earliest = hit
+                        enemyIndex = index
+                    }
+                }
+            } else {
+                earliest = Self.sweptHitFraction(from: start, to: projectile.position,
+                    targetFrom: isNew ? state.player.position : previousPlayer, targetTo: state.player.position,
+                    radius: projectile.collisionRadius + config.playerCollisionRadius)
+            }
+            if let wall = wall, earliest == nil || wall <= earliest! {
+                removed.insert(projectile.id)
+            } else if earliest != nil {
+                removed.insert(projectile.id)
+                if let index = enemyIndex {
+                    state.enemies[index].hp -= projectile.damage
+                    if state.enemies[index].hp <= 0 {
+                        state.enemies[index].isRemoved = true
+                        state.enemies[index].removalReason = .defeated
+                        awardEnemy(encounter: encounterIndex(at: state.enemies[index].spawnProgress))
+                        events.append(.enemyRemoved(score: state.score))
+                    }
+                } else if projectile.owner == .enemy {
+                    events.append(contentsOf: applyDamage(from: .enemyBullet))
+                    if state.runState != .playing { break }
+                }
+            }
+        }
+        state.projectiles.removeAll { removed.contains($0.id) }
+        return events
+    }
+
+    private static func sweptHitFraction(from start: Vector2, to end: Vector2,
+            targetFrom targetStart: Vector2, targetTo targetEnd: Vector2, radius: Double) -> Double? {
+        let x = start.x - targetStart.x, y = start.y - targetStart.y
+        let vx = end.x - start.x - (targetEnd.x - targetStart.x)
+        let vy = end.y - start.y - (targetEnd.y - targetStart.y)
+        let c = x * x + y * y - radius * radius
+        if c <= 0 { return 0 }
+        let a = vx * vx + vy * vy
+        guard a > 0, a.isFinite else { return nil }
+        let b = x * vx + y * vy
+        let discriminant = b * b - a * c
+        guard discriminant.isFinite, discriminant >= 0 else { return nil }
+        let t = (-b - sqrt(discriminant)) / a
+        return t >= 0 && t <= 1 ? t : nil
     }
 
     private mutating func resolvePlayerProjectileHits(deltaTime: TimeInterval, previousEnemies: [Vector2], firstNewProjectileID: Int) -> [GameEvent] {
