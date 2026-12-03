@@ -11,6 +11,14 @@ struct ArcadeLayout: Equatable {
     var fieldScale: Double { max(0.001, min(width / 400, usableHeight / 600)) }
     var fieldX: Double { (width - 400 * fieldScale) / 2 }
     var fieldY: Double { (usableHeight - 600 * fieldScale) / 2 }
+    var soundControlWidth: Double { min(108, max(1, width)) }
+    var soundControlHeight: Double { min(44, max(1, height)) }
+    var soundControlX: Double { max(0, width - soundControlWidth) }
+    var soundControlY: Double { max(0, height - soundControlHeight) }
+    func containsSoundControl(x: Double, y: Double) -> Bool {
+        x >= soundControlX && x <= soundControlX + soundControlWidth &&
+        y >= soundControlY && y <= soundControlY + soundControlHeight
+    }
     var progressWidth: Double { max(1, width - margin * 2) }
     var titleFont: Double { min(36, max(16, min(width * 0.08, height * 0.10))) }
     var bodyFont: Double { compact ? 12 : 15 }

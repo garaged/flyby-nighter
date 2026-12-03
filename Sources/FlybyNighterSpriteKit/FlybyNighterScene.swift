@@ -44,6 +44,8 @@ public final class FlybyNighterScene: SKScene {
     private let hudBackplate = SKShapeNode()
     private let overlayBackplate = SKShapeNode()
     private let actionBackplate = SKShapeNode()
+    private let soundControl = SKShapeNode()
+    private let soundLabel = SKLabelNode(fontNamed: "HelveticaNeue-Bold")
     private let actionLabel = SKLabelNode(fontNamed: "HelveticaNeue-Bold")
     private let previewShip = ArcadeEntityArt.player(radius: 36)
     private let titleEyebrow = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
@@ -160,6 +162,21 @@ public final class FlybyNighterScene: SKScene {
 
     public func setAudioEnabled(_ enabled: Bool) {
         audioPlayer.isEnabled = enabled
+        render()
+    }
+
+    public var isAudioEnabled: Bool { audioPlayer.isEnabled }
+
+    public func toggleAudio() {
+        setAudioEnabled(!audioPlayer.isEnabled)
+    }
+
+    /// Consumes the overlay sound control before route selection or play.
+    public func handleSoundControl(at point: CGPoint) -> Bool {
+        guard game.state.runState != .playing,
+              layout.containsSoundControl(x: Double(point.x), y: Double(point.y)) else { return false }
+        toggleAudio()
+        return true
     }
 
     public func setLifecyclePaused(_ paused: Bool) {
@@ -224,6 +241,7 @@ public final class FlybyNighterScene: SKScene {
         guard let first = ordered.first else { return }
         if game.state.runState != .playing {
             let location = first.location(in: self)
+            if handleSoundControl(at: location) { return }
             let normalizedX = size.width > 0 ? location.x / size.width : 0.5
             if handleRouteSelectionPointer(normalizedX: normalizedX) { return }
             startOrRestartRun()
@@ -257,7 +275,9 @@ public final class FlybyNighterScene: SKScene {
 
     #if os(macOS)
     public override func mouseUp(with event: NSEvent) {
-        let normalizedX = size.width > 0 ? event.location(in: self).x / size.width : 0.5
+        let location = event.location(in: self)
+        if handleSoundControl(at: location) { return }
+        let normalizedX = size.width > 0 ? location.x / size.width : 0.5
         if !handleRouteSelectionPointer(normalizedX: normalizedX) {
             startOrRestartRun()
         }
@@ -310,6 +330,16 @@ public final class FlybyNighterScene: SKScene {
         worldLayer.addChild(playerNode)
 
         addChild(feedbackLayer)
+        soundControl.fillColor = ArcadeColor.panel.color
+        soundControl.strokeColor = ArcadeColor.secondary.color
+        soundControl.zPosition = 30
+        addChild(soundControl)
+        soundLabel.fontColor = ArcadeColor.text.color
+        soundLabel.fontSize = 12
+        soundLabel.horizontalAlignmentMode = .center
+        soundLabel.verticalAlignmentMode = .center
+        soundLabel.zPosition = 31
+        addChild(soundLabel)
         hudBackplate.fillColor = ArcadeColor.panel.color
         hudBackplate.strokeColor = .clear
         hudBackplate.zPosition = 10
@@ -403,6 +433,10 @@ public final class FlybyNighterScene: SKScene {
         guard !children.isEmpty else { return }
 
         let l = layout
+        soundControl.path = CGPath(roundedRect: CGRect(x: CGFloat(l.soundControlX), y: CGFloat(l.soundControlY),
+            width: CGFloat(l.soundControlWidth), height: CGFloat(l.soundControlHeight)), cornerWidth: 6, cornerHeight: 6, transform: nil)
+        soundLabel.position = CGPoint(x: CGFloat(l.soundControlX + l.soundControlWidth / 2),
+                                      y: CGFloat(l.soundControlY + l.soundControlHeight / 2))
         playfieldLayer.setScale(CGFloat(l.fieldScale))
         playfieldLayer.position = CGPoint(x: CGFloat(l.fieldX), y: CGFloat(l.fieldY))
         let margin = CGFloat(l.margin)
@@ -781,6 +815,9 @@ public final class FlybyNighterScene: SKScene {
     }
 
     private func renderOverlay() {
+        soundControl.isHidden = game.state.runState == .playing
+        soundLabel.isHidden = soundControl.isHidden
+        soundLabel.text = audioPlayer.isEnabled ? "Sound: On" : "Sound: Off"
         switch game.state.runState {
         case .title:
             setOverlayHidden(false)

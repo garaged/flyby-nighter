@@ -24,6 +24,18 @@ final class M10PresentationTests: XCTestCase {
         }
     }
 
+    func testSoundControlFitsAndHasMinimumTouchAreaOnSupportedScreens() {
+        for (width, height) in [(320.0, 568.0), (568, 320), (390, 844), (1024, 768)] {
+            let layout = ArcadeLayout(width: width, height: height)
+            XCTAssertGreaterThanOrEqual(layout.soundControlHeight, 44)
+            XCTAssertGreaterThanOrEqual(layout.soundControlWidth, 44)
+            XCTAssertTrue(layout.containsSoundControl(x: width - 1, y: height - 1))
+            XCTAssertFalse(layout.containsSoundControl(x: 0, y: 0))
+            XCTAssertLessThanOrEqual(layout.soundControlX + layout.soundControlWidth, width)
+            XCTAssertLessThanOrEqual(layout.soundControlY + layout.soundControlHeight, height)
+        }
+    }
+
     func testGateVisualPhaseMatchesCoreAcrossBothRoutes() {
         for route in RouteCatalog.all {
             for obstacle in route.config.initialContent.obstacles where obstacle.kind == .pulseGate {
@@ -49,6 +61,17 @@ final class M10PresentationTests: XCTestCase {
 import SpriteKit
 
 final class M10FeedbackTests: XCTestCase {
+    func testSoundControlConsumesOverlayTapAndTogglesWithoutStartingRun() {
+        let scene = FlybyNighterScene(size: CGSize(width: 320, height: 568))
+        let initial = scene.isAudioEnabled
+        XCTAssertTrue(scene.handleSoundControl(at: CGPoint(x: 319, y: 567)))
+        XCTAssertEqual(scene.isAudioEnabled, !initial)
+        XCTAssertTrue(scene.isRouteSelectionAvailable)
+        XCTAssertFalse(scene.handleSoundControl(at: CGPoint(x: 1, y: 1)))
+        scene.startOrRestartRun()
+        XCTAssertFalse(scene.handleSoundControl(at: CGPoint(x: 319, y: 567)))
+    }
+
     func testFeedbackBudgetReplacementAndReset() {
         let layer = ArcadeFeedbackLayer()
         for _ in 0..<50 {
