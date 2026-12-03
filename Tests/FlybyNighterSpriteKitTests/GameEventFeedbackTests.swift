@@ -18,7 +18,7 @@ final class GameEventFeedbackTests: XCTestCase {
         )
         XCTAssertEqual(
             GameEventFeedbackMapper.feedback(for: .giftCollected(.rapid)),
-            GameEventFeedback(audioCue: .giftCollected, visualCue: .giftCollected)
+            GameEventFeedback(audioCue: .rapidCollected, visualCue: .giftCollected)
         )
         XCTAssertEqual(
             GameEventFeedbackMapper.feedback(for: .shieldUsed),
@@ -34,10 +34,10 @@ final class GameEventFeedbackTests: XCTestCase {
         )
     }
 
-    func testPowerExpirationIsVisualOnly() {
+    func testPowerExpirationHasAudioAndVisualCue() {
         XCTAssertEqual(
             GameEventFeedbackMapper.feedback(for: .powerExpired(.spread)),
-            GameEventFeedback(audioCue: nil, visualCue: .powerExpired)
+            GameEventFeedback(audioCue: .powerExpired, visualCue: .powerExpired)
         )
     }
 

@@ -1,22 +1,28 @@
 #if canImport(AVFoundation)
 import AVFoundation
 import Foundation
+import FlybyNighterCore
 
-enum PlaceholderAudioCue: Equatable {
+enum PlaceholderAudioCue: Hashable, CaseIterable {
     case playerShot
     case enemyRemoved
     case playerDamaged
     case giftCollected
+    case rapidCollected, spreadCollected, shieldCollected, powerExpired
     case shieldUsed
     case runCompleted
     case runFailed
 }
 
 final class PlaceholderAudioPlayer {
-    var isEnabled = !ProcessInfo.processInfo.arguments.contains("--mute-audio")
+    var isEnabled = !ProcessInfo.processInfo.arguments.contains("--mute-audio") {
+        didSet { if !isEnabled { stopAll() } }
+    }
 
     private let engine = AVAudioEngine()
-    private let player = AVAudioPlayerNode()
+    private let players = (0..<8).map { _ in AVAudioPlayerNode() }
+    private var budget = AudioVoiceBudget(capacity: 8)
+    private var buffers: [PlaceholderAudioCue: AVAudioPCMBuffer] = [:]
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
 
     init() {
@@ -26,22 +32,30 @@ final class PlaceholderAudioPlayer {
         try? session.setActive(true)
         #endif
 
-        engine.attach(player)
-        engine.connect(player, to: engine.mainMixerNode, format: format)
+        for player in players {
+            engine.attach(player)
+            engine.connect(player, to: engine.mainMixerNode, format: format)
+        }
+        for cue in PlaceholderAudioCue.allCases { buffers[cue] = makeBuffer(for: cue) }
         try? engine.start()
     }
 
+    func stopAll() {
+        for player in players { player.stop() }
+        budget.reset()
+    }
+
     func play(_ cue: PlaceholderAudioCue) {
-        guard isEnabled, let buffer = makeBuffer(for: cue) else { return }
-
-        if !engine.isRunning {
-            try? engine.start()
-        }
-        if !player.isPlaying {
-            player.play()
-        }
-
+        guard isEnabled, let buffer = buffers[cue] else { return }
+        if !engine.isRunning { try? engine.start() }
+        guard engine.isRunning else { return }
+        let spec = PlaceholderToneSpec(cue)
+        guard let index = budget.reserve(now: ProcessInfo.processInfo.systemUptime,
+                                         duration: spec.duration, priority: cue.priority) else { return }
+        let player = players[index]
+        player.stop()
         player.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
+        player.play()
     }
 
     private func makeBuffer(for cue: PlaceholderAudioCue) -> AVAudioPCMBuffer? {
@@ -85,6 +99,16 @@ final class PlaceholderAudioPlayer {
     }
 }
 
+private extension PlaceholderAudioCue {
+    var priority: Int {
+        switch self {
+        case .playerShot: return 0
+        case .enemyRemoved: return 1
+        default: return 2
+        }
+    }
+}
+
 private struct PlaceholderToneSpec {
     let frequency: Double
     let harmonicRatio: Double
@@ -109,6 +133,26 @@ private struct PlaceholderToneSpec {
             harmonicRatio = 1.25
             duration = 0.18
             amplitude = 0.24
+        case .rapidCollected:
+            frequency = 820
+            harmonicRatio = 2.0
+            duration = 0.14
+            amplitude = 0.18
+        case .spreadCollected:
+            frequency = 540
+            harmonicRatio = 1.5
+            duration = 0.18
+            amplitude = 0.18
+        case .shieldCollected:
+            frequency = 390
+            harmonicRatio = 2.5
+            duration = 0.20
+            amplitude = 0.18
+        case .powerExpired:
+            frequency = 300
+            harmonicRatio = 0.75
+            duration = 0.14
+            amplitude = 0.16
         case .giftCollected:
             frequency = 660
             harmonicRatio = 2.25
@@ -133,11 +177,12 @@ private struct PlaceholderToneSpec {
     }
 }
 #else
-enum PlaceholderAudioCue: Equatable {
+enum PlaceholderAudioCue: Hashable, CaseIterable {
     case playerShot
     case enemyRemoved
     case playerDamaged
     case giftCollected
+    case rapidCollected, spreadCollected, shieldCollected, powerExpired
     case shieldUsed
     case runCompleted
     case runFailed
@@ -146,5 +191,6 @@ enum PlaceholderAudioCue: Equatable {
 final class PlaceholderAudioPlayer {
     var isEnabled = false
     func play(_ cue: PlaceholderAudioCue) {}
+    func stopAll() {}
 }
 #endif

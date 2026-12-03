@@ -26,12 +26,18 @@ enum GameEventFeedbackMapper {
             return GameEventFeedback(audioCue: .enemyRemoved, visualCue: .enemyRemoved)
         case .playerDamaged:
             return GameEventFeedback(audioCue: .playerDamaged, visualCue: .playerDamaged)
-        case .giftCollected:
-            return GameEventFeedback(audioCue: .giftCollected, visualCue: .giftCollected)
+        case .giftCollected(let kind):
+            let cue: PlaceholderAudioCue
+            switch kind {
+            case .rapid: cue = .rapidCollected
+            case .spread: cue = .spreadCollected
+            case .shield: cue = .shieldCollected
+            }
+            return GameEventFeedback(audioCue: cue, visualCue: .giftCollected)
         case .shieldUsed:
             return GameEventFeedback(audioCue: .shieldUsed, visualCue: .shieldUsed)
         case .powerExpired:
-            return GameEventFeedback(audioCue: nil, visualCue: .powerExpired)
+            return GameEventFeedback(audioCue: .powerExpired, visualCue: .powerExpired)
         case .routeCompleted:
             return GameEventFeedback(audioCue: .runCompleted, visualCue: .runCompleted)
         case .runFailed:

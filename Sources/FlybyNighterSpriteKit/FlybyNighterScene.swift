@@ -162,6 +162,7 @@ public final class FlybyNighterScene: SKScene {
 
     public func setLifecyclePaused(_ paused: Bool) {
         clearGameplayInput()
+        if paused { audioPlayer.stopAll() }
         isPaused = paused
     }
 
@@ -272,6 +273,7 @@ public final class FlybyNighterScene: SKScene {
     }
 
     private func clearPresentation() {
+        audioPlayer.stopAll()
         enemyNodes.clear()
         giftNodes.clear()
         obstacleNodes.clear()
