@@ -624,6 +624,8 @@ public final class FlybyNighterScene: SKScene {
         if let body = playerNode.childNode(withName: "body") as? SKShapeNode {
             body.fillColor = playerFlashRemaining > 0 ? ArcadeColor.text.color : ArcadeColor.hullShadow.color
         }
+        playerNode.childNode(withName: "rapidIndicator")?.isHidden = game.state.player.activePower?.kind != .rapid
+        playerNode.childNode(withName: "spreadIndicator")?.isHidden = game.state.player.activePower?.kind != .spread
         playerNode.childNode(withName: "shield")?.isHidden = game.state.player.shieldCharges == 0
         playerNode.childNode(withName: "recovery")?.isHidden = game.state.player.invulnerabilityRemaining <= 0
         playerNode.childNode(withName: "engine")?.alpha = input.movement == Vector2() ? 0.4 : 0.8

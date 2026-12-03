@@ -41,6 +41,12 @@ final class GameEventFeedbackTests: XCTestCase {
         )
     }
 
+    func testGiftCuesAreDistinct() {
+        XCTAssertEqual(GameEventFeedbackMapper.feedback(for: .giftCollected(.rapid))?.audioCue, .rapidCollected)
+        XCTAssertEqual(GameEventFeedbackMapper.feedback(for: .giftCollected(.spread))?.audioCue, .spreadCollected)
+        XCTAssertEqual(GameEventFeedbackMapper.feedback(for: .giftCollected(.shield))?.audioCue, .shieldCollected)
+    }
+
     func testRoutineEventsDoNotCreateFeedback() {
         XCTAssertNil(GameEventFeedbackMapper.feedback(for: .runStarted))
         XCTAssertNil(GameEventFeedbackMapper.feedback(for: .enemyFired(enemyID: 1)))

@@ -62,6 +62,21 @@ enum ArcadeEntityArt {
                               radius: radius, fill: .hull, stroke: .friendly))
         root.addChild(polygon([(0.48,0),(-0.04,0.19),(-0.29,0),(-0.04,-0.19)],
                               radius: radius, fill: .player, stroke: .panel))
+        let rapid = line([CGPoint(x: -radius * 1.1, y: radius * 0.65),
+                          CGPoint(x: -radius * 1.7, y: radius * 0.65)],
+                         color: .friendly, width: 2)
+        rapid.name = "rapidIndicator"
+        rapid.isHidden = true
+        root.addChild(rapid)
+        let spread = line([CGPoint(x: radius * 0.4, y: radius * 0.45),
+                           CGPoint(x: radius * 1.05, y: radius * 0.85),
+                           CGPoint(x: radius * 0.4, y: radius * 0.45),
+                           CGPoint(x: radius * 0.4, y: -radius * 0.45),
+                           CGPoint(x: radius * 1.05, y: -radius * 0.85)],
+                          color: .reward, width: 2)
+        spread.name = "spreadIndicator"
+        spread.isHidden = true
+        root.addChild(spread)
         let shield = circle(radius + 5, fill: .clear, stroke: ArcadeColor.shield.color, width: 2)
         shield.name = "shield"
         shield.isHidden = true
