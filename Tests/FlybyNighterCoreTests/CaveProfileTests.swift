@@ -43,4 +43,21 @@ final class CaveProfileTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(opening.ceiling - opening.floor, 20)
         }
     }
+    func testVisibleSectionsUseInterpolatedCollisionGeometry() throws {
+        let cave = try CaveProfile(sections: [
+            CaveSection(x: 0, floor: 0, ceiling: 100),
+            CaveSection(x: 100, floor: 20, ceiling: 120),
+            CaveSection(x: 200, floor: 0, ceiling: 100)
+        ], minimumRadius: 10, maximumSlope: 1)
+        let visible = cave.sections(from: 50, through: 150)
+        XCTAssertEqual(visible, [
+            CaveSection(x: 50, floor: 10, ceiling: 110),
+            CaveSection(x: 100, floor: 20, ceiling: 120),
+            CaveSection(x: 150, floor: 10, ceiling: 110)
+        ])
+        XCTAssertTrue(cave.sections(from: 201, through: 250).isEmpty)
+        XCTAssertTrue(cave.sections(from: .nan, through: 50).isEmpty)
+        XCTAssertEqual(cave.sections(from: -10, through: 50).first?.x, 0)
+    }
+
 }

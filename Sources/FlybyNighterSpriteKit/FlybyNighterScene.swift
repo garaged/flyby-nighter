@@ -30,6 +30,8 @@ public final class FlybyNighterScene: SKScene {
     private let playfieldLayer = SKNode()
     private let worldLayer = SKNode()
     private let feedbackLayer = ArcadeFeedbackLayer()
+    private let caveFloor = SKShapeNode()
+    private let caveCeiling = SKShapeNode()
     private let obstacleLayer = SKNode()
     private let giftLayer = SKNode()
     private let enemyLayer = SKNode()
@@ -289,6 +291,13 @@ public final class FlybyNighterScene: SKScene {
         addChild(routeBackdropNode)
         addChild(playfieldLayer)
         playfieldLayer.addChild(worldLayer)
+        for node in [caveFloor, caveCeiling] {
+            node.fillColor = ArcadeColor.structure.color
+            node.strokeColor = ArcadeColor.friendly.color
+            node.lineWidth = 2
+            node.zPosition = 0.5
+            worldLayer.addChild(node)
+        }
         worldLayer.addChild(obstacleLayer)
         worldLayer.addChild(giftLayer)
         worldLayer.addChild(enemyLayer)
@@ -569,6 +578,7 @@ public final class FlybyNighterScene: SKScene {
             visible: true,
             reducedMotion: reducedMotion
         )
+        renderCave()
         renderHUD()
         renderPlayer()
         worldLayer.isHidden = game.state.runState == .title
@@ -578,6 +588,34 @@ public final class FlybyNighterScene: SKScene {
         renderEnemies()
         renderProjectiles()
         renderOverlay()
+    }
+
+    /// Uses the same world-space cross sections as the collision code.
+    private func renderCave() {
+        guard let cave = game.config.caveProfile else {
+            caveFloor.path = nil
+            caveCeiling.path = nil
+            return
+        }
+        let progress = game.state.routeProgress
+        let visible = cave.sections(from: progress, through: progress + 400)
+        guard let first = visible.first, let last = visible.last else {
+            caveFloor.path = nil
+            caveCeiling.path = nil
+            return
+        }
+        let floor = CGMutablePath()
+        floor.move(to: CGPoint(x: CGFloat(first.x - progress), y: 0))
+        for section in visible { floor.addLine(to: CGPoint(x: CGFloat(section.x - progress), y: CGFloat(section.floor))) }
+        floor.addLine(to: CGPoint(x: CGFloat(last.x - progress), y: 0))
+        floor.closeSubpath()
+        let ceiling = CGMutablePath()
+        ceiling.move(to: CGPoint(x: CGFloat(first.x - progress), y: 600))
+        for section in visible { ceiling.addLine(to: CGPoint(x: CGFloat(section.x - progress), y: CGFloat(section.ceiling))) }
+        ceiling.addLine(to: CGPoint(x: CGFloat(last.x - progress), y: 600))
+        ceiling.closeSubpath()
+        caveFloor.path = floor
+        caveCeiling.path = ceiling
     }
 
     private func renderHUD() {

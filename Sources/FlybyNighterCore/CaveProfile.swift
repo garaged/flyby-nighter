@@ -75,4 +75,18 @@ public struct CaveProfile: Equatable, Sendable {
         return CaveOpening(floor: a.floor * (1 - t) + b.floor * t,
                            ceiling: a.ceiling * (1 - t) + b.ceiling * t)
     }
+    /// Clips the same authoritative profile used for collision to a world-X
+    /// window, interpolating edges so a renderer cannot invent wall geometry.
+    public func sections(from lower: Double, through upper: Double) -> [CaveSection] {
+        guard lower.isFinite, upper.isFinite, lower < upper,
+              let first = sections.first, let last = sections.last else { return [] }
+        let left = max(lower, first.x)
+        let right = min(upper, last.x)
+        guard left < right, let start = opening(at: left), let end = opening(at: right) else { return [] }
+        var result = [CaveSection(x: left, floor: start.floor, ceiling: start.ceiling)]
+        result.append(contentsOf: sections.filter { $0.x > left && $0.x < right })
+        result.append(CaveSection(x: right, floor: end.floor, ceiling: end.ceiling))
+        return result
+    }
+
 }
