@@ -715,8 +715,9 @@ public struct FlybyNighterGame: Equatable, Sendable {
     }
 
     /// Bridges screen-relative player positions into the authored route frame.
-    /// This first integration stops at contact; wall sliding and moving-wall
-    /// recovery require additional work before enabling terrain in real routes.
+    /// On contact, stop both the scroll and the player's requested movement at
+    /// the same time fraction. This keeps the ship inside its control bounds
+    /// and leaves room to steer away before forward scrolling resumes.
     private mutating func resolveTerrainMovement(previousPlayer: Vector2, previousProgress: Double) -> [GameEvent] {
         guard let cave = config.caveProfile else { return [] }
         let start = Vector2(x: previousProgress + previousPlayer.x, y: previousPlayer.y)
@@ -726,8 +727,12 @@ public struct FlybyNighterGame: Equatable, Sendable {
         let length = hypot(dx, dy)
         // Keep a small gap to allow steering away on the next tick.
         let fraction = max(0, contact.fraction - (length > 0 ? 0.01 / length : 0))
-        let safeWorld = Vector2(x: start.x + dx * fraction, y: start.y + dy * fraction)
-        state.player.position = Vector2(x: safeWorld.x - state.routeProgress, y: safeWorld.y)
+        let attemptedPlayer = state.player.position
+        state.routeProgress = previousProgress + (state.routeProgress - previousProgress) * fraction
+        state.player.position = Vector2(
+            x: previousPlayer.x + (attemptedPlayer.x - previousPlayer.x) * fraction,
+            y: previousPlayer.y + (attemptedPlayer.y - previousPlayer.y) * fraction
+        )
         return applyDamage(from: .terrain)
     }
 
