@@ -23,6 +23,9 @@ final class PlaceholderAudioPlayer {
     private let players = (0..<8).map { _ in AVAudioPlayerNode() }
     private var budget = AudioVoiceBudget(capacity: 8)
     private var buffers: [PlaceholderAudioCue: AVAudioPCMBuffer] = [:]
+    private let ambience = AVAudioPlayerNode()
+    private var ambientBuffers: [AmbientBed: AVAudioPCMBuffer] = [:]
+    private var currentBed: AmbientBed?
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
 
     init() {
@@ -36,12 +39,18 @@ final class PlaceholderAudioPlayer {
             engine.attach(player)
             engine.connect(player, to: engine.mainMixerNode, format: format)
         }
+        engine.attach(ambience)
+        engine.connect(ambience, to: engine.mainMixerNode, format: format)
+        ambience.volume = 0.55
+        for bed in AmbientBed.allCases { ambientBuffers[bed] = makeAmbientBuffer(for: bed) }
         for cue in PlaceholderAudioCue.allCases { buffers[cue] = makeBuffer(for: cue) }
         try? engine.start()
     }
 
     func stopAll() {
         for player in players { player.stop() }
+        ambience.stop()
+        currentBed = nil
         budget.reset()
     }
 
@@ -56,6 +65,30 @@ final class PlaceholderAudioPlayer {
         player.stop()
         player.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
         player.play()
+    }
+
+    /// Called from the scene on its owner thread; repeated calls never stack loops.
+    func setAmbientBed(_ bed: AmbientBed) {
+        guard isEnabled, let buffer = ambientBuffers[bed] else { return }
+        if currentBed == bed && ambience.isPlaying && engine.isRunning { return }
+        ambience.stop()
+        currentBed = nil
+        if !engine.isRunning { try? engine.start() }
+        guard engine.isRunning else { return }
+        ambience.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
+        ambience.play()
+        currentBed = bed
+    }
+
+    private func makeAmbientBuffer(for bed: AmbientBed) -> AVAudioPCMBuffer? {
+        let count = AVAudioFrameCount(format.sampleRate * 4)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count),
+              let samples = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = count
+        for frame in 0..<Int(count) {
+            samples[frame] = Float(bed.sample(at: Double(frame) / format.sampleRate))
+        }
+        return buffer
     }
 
     private func makeBuffer(for cue: PlaceholderAudioCue) -> AVAudioPCMBuffer? {
@@ -177,6 +210,7 @@ private struct PlaceholderToneSpec {
     }
 }
 #else
+import FlybyNighterCore
 enum PlaceholderAudioCue: Hashable, CaseIterable {
     case playerShot
     case enemyRemoved
@@ -192,5 +226,6 @@ final class PlaceholderAudioPlayer {
     var isEnabled = false
     func play(_ cue: PlaceholderAudioCue) {}
     func stopAll() {}
+    func setAmbientBed(_ bed: AmbientBed) {}
 }
 #endif

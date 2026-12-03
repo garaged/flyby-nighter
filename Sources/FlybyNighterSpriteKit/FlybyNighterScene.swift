@@ -569,6 +569,9 @@ public final class FlybyNighterScene: SKScene {
 
     private func render() {
         guard playerNode.parent != nil else { return }
+        if !isPaused {
+            audioPlayer.setAmbientBed(AmbientBed.select(runState: game.state.runState, route: selectedRouteID))
+        }
 
         routeBackdropNode.render(
             routeID: selectedRouteID,
