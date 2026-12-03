@@ -489,13 +489,21 @@ public final class FlybyNighterScene: SKScene {
         case .playerDamaged:
             showPulse(at: Self.cgPoint(game.state.player.position), color: ArcadeColor.danger.color, radius: 20, duration: 0.20)
             runCameraImpulse(magnitude: 3)
-        case .giftCollected:
-            flashOverlay(color: .green, alpha: 0.12, duration: 0.16)
-            showPulse(at: Self.cgPoint(game.state.player.position), color: ArcadeColor.reward.color, radius: 18, duration: 0.20)
+        case .giftCollected(let kind):
+            let position = Self.cgPoint(game.state.player.position)
+            switch kind {
+            case .rapid:
+                showPulse(at: position, color: ArcadeColor.friendly.color, radius: 12, duration: 0.12)
+                showPulse(at: position, color: ArcadeColor.friendly.color, radius: 18, duration: 0.20)
+            case .spread:
+                showPulse(at: position, color: ArcadeColor.reward.color, radius: 25, duration: 0.24)
+            case .shield:
+                showPulse(at: position, color: ArcadeColor.shield.color, radius: 22, duration: 0.22)
+            }
         case .shieldUsed:
             flashOverlay(color: .cyan, alpha: 0.15, duration: 0.18)
             showPulse(at: Self.cgPoint(game.state.player.position), color: ArcadeColor.shield.color, radius: 22, duration: 0.22)
-        case .powerExpired:
+        case .powerExpired(_):
             flashOverlay(color: .gray, alpha: 0.06, duration: 0.12)
         case .runCompleted:
             flashOverlay(color: .green, alpha: 0.18, duration: 0.36)
