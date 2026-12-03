@@ -49,7 +49,16 @@ public extension CaveProfile {
             if t.isFinite && t >= 0 && t <= 1 && (result == nil || t < result!) { result = t }
         }
         let closest = max(0, min(length, along))
-        if hypot(along - closest, across) <= r { return 0 }
+        let offsetX = along - closest
+        let distance = hypot(offsetX, across)
+        if distance <= r {
+            // A circle exactly touching a wall may move away or along it.
+            // Overlap and movement into the wall still report immediate contact.
+            let separatingSpeed = offsetX * alongV + across * acrossV
+            let touching = r > 0 && distance >= r - 1e-9 * max(1, r)
+            if touching && (alongV != 0 || acrossV != 0) && separatingSpeed >= 0 { return nil }
+            return 0
+        }
         if acrossV != 0 {
             for side in [-r, r] {
                 let t = (side - across) / acrossV
