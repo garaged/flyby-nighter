@@ -1,16 +1,25 @@
 import Foundation
+import FlybyNighterCore
 
 /// Pure point-space layout. One aspect-preserving transform for the M9 field.
 struct ArcadeLayout: Equatable {
     let width: Double
     let height: Double
+    var flightSpace: FlightSpace = .compact
     var margin: Double { min(16, width * 0.04) }
     var compact: Bool { width < 450 || height < 450 }
     var hudHeight: Double { min(compact ? 64 : 76, height * 0.23) }
     var usableHeight: Double { max(1, height - hudHeight) }
-    var fieldScale: Double { max(0.001, min(width / 400, usableHeight / 600)) }
-    var fieldX: Double { (width - 400 * fieldScale) / 2 }
-    var fieldY: Double { (usableHeight - 600 * fieldScale) / 2 }
+    var preferredFlightSpace: FlightSpace {
+        FlightSpace.select(viewSize: Vector2(x: width, y: usableHeight))
+    }
+    private var camera: FlightCamera? {
+        FlightCamera(worldOrigin: Vector2(), worldSize: flightSpace.size,
+                     viewSize: Vector2(x: width, y: usableHeight))
+    }
+    var fieldScale: Double { camera?.scale ?? 0.001 }
+    var fieldX: Double { camera?.viewOrigin.x ?? 0 }
+    var fieldY: Double { camera?.viewOrigin.y ?? 0 }
     var soundControlWidth: Double { min(108, max(1, width / 3)) }
     var soundControlHeight: Double { min(44, max(1, height)) }
     var soundControlX: Double { max(0, width - soundControlWidth) }

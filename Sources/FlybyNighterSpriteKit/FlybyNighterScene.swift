@@ -24,11 +24,17 @@ public final class FlybyNighterScene: SKScene {
     private var didSetNewBest = false
 
     private let playtestGuide = PlaytestGuide.current
-    private let highScoreStore = UserDefaultsHighScoreStore(scoringVersion: "m9")
+    private(set) var flightSpace: FlightSpace = .compact
+    private let highScoreStores = Dictionary(uniqueKeysWithValues: FlightSpace.allCases.map {
+        ($0, UserDefaultsHighScoreStore(scoringVersion: $0.scoringVersion))
+    })
+    private var highScoreStore: UserDefaultsHighScoreStore { highScoreStores[flightSpace]! }
     private let audioPlayer = PlaceholderAudioPlayer()
     private let routeBackdropNode = RouteBackdropNode()
     private let playfieldLayer = SKNode()
     private let worldLayer = SKNode()
+    private let flightCrop = SKCropNode()
+    private let flightMask = SKShapeNode()
     private let feedbackLayer = ArcadeFeedbackLayer()
     private let caveFloor = SKShapeNode()
     private let caveCeiling = SKShapeNode()
@@ -53,7 +59,9 @@ public final class FlybyNighterScene: SKScene {
     private let titleEyebrow = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
     private let routeCard = SKShapeNode()
     private let streakLabel = SKLabelNode(fontNamed: "HelveticaNeue-Bold")
-    private var layout: ArcadeLayout { ArcadeLayout(width: Double(size.width), height: Double(size.height)) }
+    private var layout: ArcadeLayout {
+        ArcadeLayout(width: Double(size.width), height: Double(size.height), flightSpace: flightSpace)
+    }
     private let hudLabel = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
     private let powerLabel = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
     private let progressLabel = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
@@ -99,12 +107,15 @@ public final class FlybyNighterScene: SKScene {
         view.isMultipleTouchEnabled = true
         #endif
         configureSceneGraphIfNeeded()
+        if game.state.runState == .title { flightSpace = layout.preferredFlightSpace }
         layoutScene()
         render()
     }
 
     public override func didChangeSize(_ oldSize: CGSize) {
         super.didChangeSize(oldSize)
+        if game.state.runState == .title { flightSpace = layout.preferredFlightSpace }
+        clearGameplayInput()
         layoutScene()
         render()
     }
@@ -232,6 +243,9 @@ public final class FlybyNighterScene: SKScene {
             clearGameplayInput()
             clearPresentation()
             didSetNewBest = false
+            flightSpace = layout.preferredFlightSpace
+            game = FlybyNighterGame(config: flightSpace.configuration(from: routeSelection.selectedRoute.config))
+            layoutScene()
             let events = game.restartRun()
             handleGameEvents(events)
             playerFlashRemaining = 0
@@ -297,7 +311,9 @@ public final class FlybyNighterScene: SKScene {
     #endif
 
     private func resetForSelectedRoute() {
-        game = FlybyNighterGame(config: routeSelection.selectedRoute.config)
+        flightSpace = layout.preferredFlightSpace
+        game = FlybyNighterGame(config: flightSpace.configuration(from: routeSelection.selectedRoute.config))
+        layoutScene()
         didSetNewBest = false
         clearGameplayInput()
         playerFlashRemaining = 0
@@ -322,7 +338,11 @@ public final class FlybyNighterScene: SKScene {
 
         addChild(routeBackdropNode)
         addChild(playfieldLayer)
-        playfieldLayer.addChild(worldLayer)
+        playfieldLayer.addChild(flightCrop)
+        flightMask.fillColor = .white
+        flightMask.strokeColor = .clear
+        flightCrop.maskNode = flightMask
+        flightCrop.addChild(worldLayer)
         for node in [caveFloor, caveCeiling] {
             node.fillColor = ArcadeColor.structure.color
             node.strokeColor = ArcadeColor.friendly.color
@@ -468,6 +488,8 @@ public final class FlybyNighterScene: SKScene {
             volumeLabels[index].position = CGPoint(x: CGFloat(x + l.soundControlWidth / 2),
                 y: CGFloat(l.soundControlY + l.soundControlHeight / 2))
         }
+        flightMask.path = CGPath(rect: CGRect(x: 0, y: 0, width: CGFloat(flightSpace.width),
+                                              height: CGFloat(flightSpace.height)), transform: nil)
         playfieldLayer.setScale(CGFloat(l.fieldScale))
         playfieldLayer.position = CGPoint(x: CGFloat(l.fieldX), y: CGFloat(l.fieldY))
         let margin = CGFloat(l.margin)
@@ -674,7 +696,7 @@ public final class FlybyNighterScene: SKScene {
             return
         }
         let progress = game.state.routeProgress
-        let visible = cave.sections(from: progress, through: progress + 400)
+        let visible = cave.sections(from: progress, through: progress + flightSpace.width)
         guard let first = visible.first, let last = visible.last else {
             caveFloor.path = nil
             caveCeiling.path = nil
@@ -686,9 +708,9 @@ public final class FlybyNighterScene: SKScene {
         floor.addLine(to: CGPoint(x: CGFloat(last.x - progress), y: 0))
         floor.closeSubpath()
         let ceiling = CGMutablePath()
-        ceiling.move(to: CGPoint(x: CGFloat(first.x - progress), y: 600))
+        ceiling.move(to: CGPoint(x: CGFloat(first.x - progress), y: CGFloat(flightSpace.height)))
         for section in visible { ceiling.addLine(to: CGPoint(x: CGFloat(section.x - progress), y: CGFloat(section.ceiling))) }
-        ceiling.addLine(to: CGPoint(x: CGFloat(last.x - progress), y: 600))
+        ceiling.addLine(to: CGPoint(x: CGFloat(last.x - progress), y: CGFloat(flightSpace.height)))
         ceiling.closeSubpath()
         caveFloor.path = floor
         caveCeiling.path = ceiling
