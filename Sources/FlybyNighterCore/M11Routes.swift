@@ -54,6 +54,7 @@ public enum M11Routes {
         // chambers surround distinct alternating ramps and narrow passages.
         // Padding covers the largest supported viewport and projectile cull area.
         let points: [(Double, Double, Double)]
+        let islands: [CaveIsland]
         switch route {
         case .neonRift:
             points = [
@@ -66,6 +67,7 @@ public enum M11Routes {
                 (6900, 280, 600), (7500, 0, 600),
                 (9500, 0, 600)
             ]
+            islands = [CaveIsland(minX: 3910, maxX: 4140, minY: 240, maxY: 360)]
         case .glassTide:
             points = [
                 (-1000, 0, 600), (700, 0, 600),
@@ -77,18 +79,26 @@ public enum M11Routes {
                 (7000, 0, 320), (7700, 0, 600),
                 (10300, 0, 600)
             ]
+            islands = [CaveIsland(minX: 5700, maxX: 5940, minY: 210, maxY: 330)]
         }
         // These constants are developer-authored, not untrusted external data;
         // failure is an authoring defect and is exercised by the route tests.
         return try! CaveProfile(sections: points.map { CaveSection(x: $0.0, floor: $0.1, ceiling: $0.2) },
-                                minimumRadius: 14, maximumSlope: maximumSlope)
+                                minimumRadius: 14, maximumSlope: maximumSlope, islands: islands)
     }
 
     private static func clearY(_ preferred: Double, x: Double, extent: Double, cave: CaveProfile) -> Double {
-        guard let opening = cave.opening(at: x) else { return preferred }
-        let lower = opening.floor + extent
-        let upper = opening.ceiling - extent
-        guard lower <= upper else { return (opening.floor + opening.ceiling) / 2 }
-        return min(upper, max(lower, preferred))
+        let openings = cave.openings(at: x, horizontalClearance: extent)
+        let candidates = openings.compactMap { opening -> Double? in
+            let lower = opening.floor + extent
+            let upper = opening.ceiling - extent
+            guard lower <= upper else { return nil }
+            return min(upper, max(lower, preferred))
+        }
+        if let closest = candidates.min(by: { abs($0 - preferred) < abs($1 - preferred) }) {
+            return closest
+        }
+        guard let widest = openings.max(by: { $0.ceiling - $0.floor < $1.ceiling - $1.floor }) else { return preferred }
+        return (widest.floor + widest.ceiling) / 2
     }
 }

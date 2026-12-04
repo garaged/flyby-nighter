@@ -38,6 +38,7 @@ public final class FlybyNighterScene: SKScene {
     private let feedbackLayer = ArcadeFeedbackLayer()
     private let caveFloor = SKShapeNode()
     private let caveCeiling = SKShapeNode()
+    private let caveIslands = SKShapeNode()
     private let obstacleLayer = SKNode()
     private let giftLayer = SKNode()
     private let enemyLayer = SKNode()
@@ -354,7 +355,7 @@ public final class FlybyNighterScene: SKScene {
         flightMask.strokeColor = .clear
         flightCrop.maskNode = flightMask
         flightCrop.addChild(worldLayer)
-        for node in [caveFloor, caveCeiling] {
+        for node in [caveFloor, caveCeiling, caveIslands] {
             node.fillColor = ArcadeColor.structure.color
             node.strokeColor = ArcadeColor.friendly.color
             node.lineWidth = 2
@@ -720,6 +721,7 @@ public final class FlybyNighterScene: SKScene {
         guard let cave = game.config.caveProfile else {
             caveFloor.path = nil
             caveCeiling.path = nil
+            caveIslands.path = nil
             return
         }
         let progress = game.state.routeProgress
@@ -727,6 +729,7 @@ public final class FlybyNighterScene: SKScene {
         guard let first = visible.first, let last = visible.last else {
             caveFloor.path = nil
             caveCeiling.path = nil
+            caveIslands.path = nil
             return
         }
         let floor = CGMutablePath()
@@ -741,6 +744,12 @@ public final class FlybyNighterScene: SKScene {
         ceiling.closeSubpath()
         caveFloor.path = floor
         caveCeiling.path = ceiling
+        let islands = CGMutablePath()
+        for island in cave.islands where island.maxX >= progress && island.minX <= progress + flightSpace.width {
+            islands.addRect(CGRect(x: CGFloat(island.minX - progress), y: CGFloat(island.minY),
+                                   width: CGFloat(island.maxX - island.minX), height: CGFloat(island.maxY - island.minY)))
+        }
+        caveIslands.path = islands
     }
 
     private func renderHUD() {

@@ -18,6 +18,25 @@ public struct CaveOpening: Equatable, Sendable {
     public let ceiling: Double
 }
 
+/// A solid interior world-space island with navigable air above and below.
+public struct CaveIsland: Equatable, Sendable {
+    public let minX: Double
+    public let maxX: Double
+    public let minY: Double
+    public let maxY: Double
+
+    public init(minX: Double, maxX: Double, minY: Double, maxY: Double) {
+        self.minX = minX
+        self.maxX = maxX
+        self.minY = minY
+        self.maxY = maxY
+    }
+
+    public func contains(_ p: Vector2) -> Bool {
+        p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY
+    }
+}
+
 public enum CaveProfileError: Error, Equatable {
     case invalidConstraints
     case tooFewSections
@@ -25,14 +44,19 @@ public enum CaveProfileError: Error, Equatable {
     case unorderedSections(index: Int)
     case insufficientClearance(index: Int)
     case slopeTooSteep(index: Int)
+    case invalidIsland(index: Int)
+    case islandBlocksPassage(index: Int)
+    case overlappingIslands(index: Int)
 }
 
 /// Validated piecewise-linear terrain. It describes geometry only: it does not
 /// establish that a ship can traverse the route under a particular input model.
 public struct CaveProfile: Equatable, Sendable {
     public let sections: [CaveSection]
+    public let islands: [CaveIsland]
 
-    public init(sections: [CaveSection], minimumRadius: Double, maximumSlope: Double) throws {
+    public init(sections: [CaveSection], minimumRadius: Double, maximumSlope: Double,
+                islands: [CaveIsland] = []) throws {
         guard minimumRadius.isFinite, minimumRadius >= 0,
               maximumSlope.isFinite, maximumSlope >= 0,
               (minimumRadius * 2).isFinite else {
@@ -59,6 +83,29 @@ public struct CaveProfile: Equatable, Sendable {
             }
         }
         self.sections = sections
+        self.islands = islands
+        let gap = 2 * minimumRadius * hypot(1, maximumSlope)
+        for (index, island) in islands.enumerated() {
+            guard island.minX.isFinite, island.maxX.isFinite,
+                  island.minY.isFinite, island.maxY.isFinite,
+                  island.minX < island.maxX, island.minY < island.maxY,
+                  island.minX > sections[0].x, island.maxX < sections[sections.count - 1].x else {
+                throw CaveProfileError.invalidIsland(index: index)
+            }
+            if index > 0 && island.minX - islands[index - 1].maxX <= gap {
+                throw CaveProfileError.overlappingIslands(index: index)
+            }
+            // Linear envelope extrema occur at island ends or authored knots.
+            let samples = [island.minX, island.maxX] + sections
+                .filter { $0.x > island.minX && $0.x < island.maxX }.map(\.x)
+            for x in samples {
+                guard let opening = opening(at: x),
+                      island.minY - opening.floor > gap,
+                      opening.ceiling - island.maxY > gap else {
+                    throw CaveProfileError.islandBlocksPassage(index: index)
+                }
+            }
+        }
     }
 
     /// Returns nil outside the authored domain, so missing terrain cannot be
@@ -75,6 +122,29 @@ public struct CaveProfile: Equatable, Sendable {
         return CaveOpening(floor: a.floor * (1 - t) + b.floor * t,
                            ceiling: a.ceiling * (1 - t) + b.ceiling * t)
     }
+    /// Vertical air intervals, optionally anticipating the horizontal extent
+    /// of a ship or spawn. The original opening describes the outer envelope.
+    public func openings(at x: Double, horizontalClearance: Double = 0) -> [CaveOpening] {
+        guard horizontalClearance.isFinite, horizontalClearance >= 0,
+              let envelope = opening(at: x) else { return [] }
+        var result = [envelope]
+        for island in islands where x + horizontalClearance >= island.minX &&
+                                        x - horizontalClearance <= island.maxX {
+            result = result.flatMap { interval -> [CaveOpening] in
+                if island.maxY <= interval.floor || island.minY >= interval.ceiling { return [interval] }
+                var pieces: [CaveOpening] = []
+                if island.minY > interval.floor {
+                    pieces.append(CaveOpening(floor: interval.floor, ceiling: min(interval.ceiling, island.minY)))
+                }
+                if island.maxY < interval.ceiling {
+                    pieces.append(CaveOpening(floor: max(interval.floor, island.maxY), ceiling: interval.ceiling))
+                }
+                return pieces
+            }
+        }
+        return result
+    }
+
     /// Clips the same authoritative profile used for collision to a world-X
     /// window, interpolating edges so a renderer cannot invent wall geometry.
     public func sections(from lower: Double, through upper: Double) -> [CaveSection] {

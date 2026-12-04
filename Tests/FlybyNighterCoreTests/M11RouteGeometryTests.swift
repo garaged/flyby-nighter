@@ -9,6 +9,10 @@ final class M11RouteGeometryTests: XCTestCase {
                 let config = M11Routes.configuration(for: route, flightSpace: space)
                 let cave = try XCTUnwrap(config.caveProfile)
                 let context = "\(route) \(space)"
+                XCTAssertFalse(cave.islands.isEmpty, context)
+                for island in cave.islands {
+                    XCTAssertEqual(cave.openings(at: (island.minX + island.maxX) / 2).count, 2)
+                }
                 XCTAssertNotNil(cave.opening(at: -config.offscreenProjectilePadding), context)
                 XCTAssertNotNil(cave.opening(at: config.routeLength + space.width + config.offscreenProjectilePadding), context)
                 XCTAssertTrue(cave.containsCircle(at: config.initialPlayerPosition, radius: config.playerCollisionRadius), context)
@@ -48,8 +52,9 @@ final class M11RouteGeometryTests: XCTestCase {
                 for _ in 0..<limit {
                     let position = game.state.player.position
                     let lookahead = game.state.routeProgress + position.x + config.routeSpeed * 0.4
-                    let opening = try XCTUnwrap(cave.opening(at: lookahead))
-                    let target = (opening.floor + opening.ceiling) / 2
+                    let openings = cave.openings(at: lookahead, horizontalClearance: config.playerCollisionRadius + 12)
+                    let target = try XCTUnwrap(openings.map { ($0.floor + $0.ceiling) / 2 }
+                        .min(by: { abs($0 - position.y) < abs($1 - position.y) }))
                     _ = game.update(deltaTime: tick, input: GameInput(movement: Vector2(y: (target - position.y) / 25)))
                     low = min(low, game.state.player.position.y)
                     high = max(high, game.state.player.position.y)

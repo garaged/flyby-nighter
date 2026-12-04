@@ -5,7 +5,7 @@ import Foundation
 /// to the simulation. Callers must separately reject movement beyond the
 /// authored profile domain.
 public struct CaveContact: Equatable, Sendable {
-    public enum Boundary: Equatable, Sendable { case floor, ceiling }
+    public enum Boundary: Equatable, Sendable { case floor, ceiling, island }
     public let fraction: Double
     public let boundary: Boundary
     public let segmentIndex: Int
@@ -14,7 +14,8 @@ public struct CaveContact: Equatable, Sendable {
 public extension CaveProfile {
     func containsPoint(_ point: Vector2) -> Bool {
         guard point.y.isFinite, let opening = opening(at: point.x) else { return false }
-        return point.y > opening.floor && point.y < opening.ceiling
+        return point.y > opening.floor && point.y < opening.ceiling &&
+            !islands.contains { $0.contains(point) }
     }
 
     func containsCircle(at point: Vector2, radius: Double) -> Bool {
@@ -39,6 +40,29 @@ public extension CaveProfile {
                 // Stable iteration resolves equal contacts by segment, then floor.
                 if best == nil || t < best!.fraction {
                     best = CaveContact(fraction: t, boundary: boundary, segmentIndex: i)
+                }
+            }
+        }
+        for (index, island) in islands.enumerated() {
+            if island.maxX < lower { continue }
+            if island.minX > upper { break }
+            if island.contains(start) {
+                if best == nil || best!.fraction > 0 {
+                    best = CaveContact(fraction: 0, boundary: .island, segmentIndex: index)
+                }
+                continue
+            }
+            let corners = [
+                Vector2(x: island.minX, y: island.minY),
+                Vector2(x: island.maxX, y: island.minY),
+                Vector2(x: island.maxX, y: island.maxY),
+                Vector2(x: island.minX, y: island.maxY)
+            ]
+            for i in corners.indices {
+                guard let t = Self.contactFraction(from: start, to: end, radius: radius,
+                    a: corners[i], b: corners[(i + 1) % corners.count]) else { continue }
+                if best == nil || t < best!.fraction {
+                    best = CaveContact(fraction: t, boundary: .island, segmentIndex: index)
                 }
             }
         }

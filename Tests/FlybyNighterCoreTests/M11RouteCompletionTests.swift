@@ -122,7 +122,14 @@ final class M11RouteCompletionTests: XCTestCase {
         guard let opening = cave.opening(at: worldX) else { return 300 }
         let low = max(bounds.minY, opening.floor + radius * 2 + 8)
         let high = min(bounds.maxY, opening.ceiling - radius * 2 - 8)
-        return low + (high - low) * lane
+        let desired = low + (high - low) * lane
+        let safe = cave.openings(at: worldX, horizontalClearance: radius + 16).compactMap { interval -> Double? in
+            let bottom = max(bounds.minY, interval.floor + radius * 2 + 8)
+            let top = min(bounds.maxY, interval.ceiling - radius * 2 - 8)
+            guard bottom <= top else { return nil }
+            return min(top, max(bottom, desired))
+        }
+        return safe.min(by: { abs($0 - desired) < abs($1 - desired) }) ?? desired
     }
 
     private func clearance(game: FlybyNighterGame, cave: CaveProfile) -> Double {
@@ -130,8 +137,11 @@ final class M11RouteCompletionTests: XCTestCase {
         let p = state.player.position
         let radius = game.config.playerCollisionRadius
         var result = 100.0
-        if let opening = cave.opening(at: state.routeProgress + p.x) {
+        if let opening = cave.openings(at: state.routeProgress + p.x, horizontalClearance: radius)
+            .first(where: { p.y >= $0.floor && p.y <= $0.ceiling }) {
             result = min(result, p.y - opening.floor - radius, opening.ceiling - p.y - radius)
+        } else {
+            result = -100
         }
         for projectile in state.projectiles where projectile.owner == .enemy {
             result = min(result, sqrt(p.distanceSquared(to: projectile.position)) - projectile.collisionRadius - radius)
