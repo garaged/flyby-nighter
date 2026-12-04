@@ -24,4 +24,14 @@ final class TitleMotionTests: XCTestCase {
         b.advance(deltaTime: 0.25, reducedMotion: false)
         XCTAssertEqual(a, b)
     }
+    func testEnginePulseIsBoundedAndReducedMotionIsStatic() {
+        var motion = TitleMotion()
+        for _ in 0..<100 {
+            motion.advance(deltaTime: 0.1, reducedMotion: false)
+            XCTAssertGreaterThanOrEqual(motion.engineOpacity(reducedMotion: false), 0.39)
+            XCTAssertLessThanOrEqual(motion.engineOpacity(reducedMotion: false), 0.91)
+            XCTAssertEqual(motion.engineOpacity(reducedMotion: true), 0.65)
+        }
+    }
+
 }

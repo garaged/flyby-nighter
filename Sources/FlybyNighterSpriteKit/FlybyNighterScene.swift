@@ -112,6 +112,12 @@ public final class FlybyNighterScene: SKScene {
         render()
     }
 
+    public override func willMove(from view: SKView) {
+        clearGameplayInput()
+        audioPlayer.stopAll()
+        super.willMove(from: view)
+    }
+
     public override func didChangeSize(_ oldSize: CGSize) {
         super.didChangeSize(oldSize)
         if game.state.runState == .title { flightSpace = layout.preferredFlightSpace }
@@ -127,6 +133,7 @@ public final class FlybyNighterScene: SKScene {
             titleMotion.advance(deltaTime: deltaTime, reducedMotion: reducedMotion)
         }
 
+        let previousPower = game.state.player.activePower?.kind
         let previousHP = game.state.player.hp
         let previousScore = game.state.score
         let defeatedBefore = Set(game.state.enemies.filter { $0.removalReason == .defeated }.map(\.id))
@@ -134,7 +141,8 @@ public final class FlybyNighterScene: SKScene {
         input = touchInput.sample(player: game.state.player.position)
         #endif
         let events = stepDriver.advance(game: &game, frameDelta: deltaTime, input: input)
-        handleGameEvents(events)
+        handleGameEvents(events, initialPower: previousPower)
+        audioPlayer.advanceAmbience(deltaTime: deltaTime)
         for enemy in game.state.enemies where enemy.removalReason == .defeated && !defeatedBefore.contains(enemy.id) {
             showPulse(at: Self.cgPoint(enemy.position), color: ArcadeColor.hostile.color, radius: CGFloat(enemy.collisionRadius), duration: 0.18)
         }
@@ -213,6 +221,7 @@ public final class FlybyNighterScene: SKScene {
         guard isRouteSelectionAvailable else { return false }
         routeSelection.selectNext()
         resetForSelectedRoute()
+        if playerNode.parent != nil { audioPlayer.play(.routeSelected) }
         return true
     }
 
@@ -221,6 +230,7 @@ public final class FlybyNighterScene: SKScene {
         guard isRouteSelectionAvailable else { return false }
         routeSelection.selectPrevious()
         resetForSelectedRoute()
+        if playerNode.parent != nil { audioPlayer.play(.routeSelected) }
         return true
     }
 
@@ -323,7 +333,8 @@ public final class FlybyNighterScene: SKScene {
     }
 
     private func clearPresentation() {
-        audioPlayer.stopAll()
+        // Preserve the current bed until render selects the next crossfade.
+        audioPlayer.stopEffects()
         enemyNodes.clear()
         giftNodes.clear()
         obstacleNodes.clear()
@@ -541,7 +552,8 @@ public final class FlybyNighterScene: SKScene {
         instructionLabel.preferredMaxLayoutWidth = max(1, panelWidth - 28)
     }
 
-    private func handleGameEvents(_ events: [GameEvent]) {
+    private func handleGameEvents(_ events: [GameEvent], initialPower: PowerKind? = nil) {
+        var weapon = WeaponFeedbackState(power: initialPower)
         for event in events {
 
             switch event {
@@ -551,7 +563,7 @@ public final class FlybyNighterScene: SKScene {
                 break
             }
 
-            guard let feedback = GameEventFeedbackMapper.feedback(for: event) else { continue }
+            guard let feedback = weapon.feedback(for: event), playerNode.parent != nil else { continue }
 
             if let audioCue = feedback.audioCue {
                 audioPlayer.play(audioCue)
@@ -572,6 +584,18 @@ public final class FlybyNighterScene: SKScene {
                 radius: 5,
                 duration: 0.08
             )
+        case .poweredShot(let kind):
+            showPulse(
+                at: CGPoint(x: CGFloat(game.state.player.position.x + input.aim.vector.x * 24),
+                            y: CGFloat(game.state.player.position.y + input.aim.vector.y * 24)),
+                color: kind == .rapid ? ArcadeColor.friendly.color : ArcadeColor.reward.color,
+                radius: kind == .rapid ? 7 : 11,
+                duration: kind == .rapid ? 0.08 : 0.12
+            )
+        case .runStarted:
+            // Feedback is asynchronous presentation only; the first input
+            // and simulation tick are never gated on a launch animation.
+            flashOverlay(color: ArcadeColor.friendly.color, alpha: 0.08, duration: 0.24)
         case .enemyRemoved:
             // Defeat pulses are placed at the authoritative removed enemy position in update().
             break
@@ -592,8 +616,9 @@ public final class FlybyNighterScene: SKScene {
         case .shieldUsed:
             flashOverlay(color: .cyan, alpha: 0.15, duration: 0.18)
             showPulse(at: Self.cgPoint(game.state.player.position), color: ArcadeColor.shield.color, radius: 22, duration: 0.22)
-        case .powerExpired(_):
-            flashOverlay(color: .gray, alpha: 0.06, duration: 0.12)
+        case .powerExpired(let kind):
+            let color = kind == .rapid ? ArcadeColor.friendly.color : ArcadeColor.reward.color
+            showPulse(at: Self.cgPoint(game.state.player.position), color: color, radius: 18, duration: 0.16)
         case .runCompleted:
             flashOverlay(color: .green, alpha: 0.18, duration: 0.36)
             runCameraImpulse(magnitude: 3)
@@ -774,7 +799,7 @@ public final class FlybyNighterScene: SKScene {
     private var powerDisplayText: String {
         var parts: [String] = []
         if game.state.player.shieldCharges > 0 {
-            parts.append("Shield")
+            parts.append("Shield ×\(game.state.player.shieldCharges)")
         }
         if let activePower = game.state.player.activePower {
             let seconds = max(0, activePower.remainingTime)
@@ -893,6 +918,7 @@ public final class FlybyNighterScene: SKScene {
             let center = size.height / 2
             previewShip.position.y = center + CGFloat(l.titleHeroY + titleMotion.shipOffset(reducedMotion: reducedMotion))
             previewShip.setScale(CGFloat(l.titleHeroScale))
+            previewShip.childNode(withName: "engine")?.alpha = CGFloat(titleMotion.engineOpacity(reducedMotion: reducedMotion))
             titleLabel.position.y = center + CGFloat(l.titleWordmarkY)
             routeLabel.position.y = center + CGFloat(l.titleRouteY)
             resultLabel.position.y = center + CGFloat(l.titleDetailsTop)

@@ -14,6 +14,9 @@ struct ArcadeAudioMix: Equatable {
     var interrupted = false
     var resumeRequiresConsent = false
 
+    // Bound the sum of eight worst-case cached tone amplitudes plus ambience.
+    var effectVoiceGain: Double { Double(effects) / 100 * 0.34 }
+    var ambientGain: Double { Double(ambience) / 100 }
     var canPlay: Bool { enabled && !lifecyclePaused && !interrupted && !resumeRequiresConsent }
 
     mutating func interruptionBegan() { interrupted = true }

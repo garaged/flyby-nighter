@@ -37,7 +37,7 @@ final class GameEventFeedbackTests: XCTestCase {
     func testPowerExpirationHasAudioAndVisualCue() {
         XCTAssertEqual(
             GameEventFeedbackMapper.feedback(for: .powerExpired(.spread)),
-            GameEventFeedback(audioCue: .powerExpired, visualCue: .powerExpired(.spread))
+            GameEventFeedback(audioCue: .spreadExpired, visualCue: .powerExpired(.spread))
         )
     }
 
@@ -47,8 +47,22 @@ final class GameEventFeedbackTests: XCTestCase {
         XCTAssertEqual(GameEventFeedbackMapper.feedback(for: .giftCollected(.shield))?.audioCue, .shieldCollected)
     }
 
+    func testWeaponFeedbackTracksOrderedAcquisitionRefreshReplacementAndExpiry() {
+        var weapon = WeaponFeedbackState(power: nil)
+        XCTAssertEqual(weapon.feedback(for: .runStarted), GameEventFeedback(audioCue: .launch, visualCue: .runStarted))
+        XCTAssertEqual(weapon.feedback(for: .playerFired(projectileCount: 1))?.audioCue, .playerShot)
+        _ = weapon.feedback(for: .giftCollected(.rapid))
+        XCTAssertEqual(weapon.feedback(for: .playerFired(projectileCount: 1))?.audioCue, .rapidShot)
+        _ = weapon.feedback(for: .giftCollected(.shield))
+        _ = weapon.feedback(for: .giftCollected(.rapid))
+        XCTAssertEqual(weapon.feedback(for: .playerFired(projectileCount: 1))?.visualCue, .poweredShot(.rapid))
+        _ = weapon.feedback(for: .giftCollected(.spread))
+        XCTAssertEqual(weapon.feedback(for: .playerFired(projectileCount: 3))?.audioCue, .spreadShot)
+        XCTAssertEqual(weapon.feedback(for: .powerExpired(.spread))?.audioCue, .spreadExpired)
+        XCTAssertEqual(weapon.feedback(for: .playerFired(projectileCount: 1))?.audioCue, .playerShot)
+    }
+
     func testRoutineEventsDoNotCreateFeedback() {
-        XCTAssertNil(GameEventFeedbackMapper.feedback(for: .runStarted))
         XCTAssertNil(GameEventFeedbackMapper.feedback(for: .enemyFired(enemyID: 1)))
         XCTAssertNil(GameEventFeedbackMapper.feedback(for: .damageIgnored))
     }

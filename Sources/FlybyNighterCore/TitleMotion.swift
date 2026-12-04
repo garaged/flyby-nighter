@@ -15,6 +15,10 @@ public struct TitleMotion: Equatable, Sendable {
         60 * (1 - cos(phase * .pi / 6))
     }
 
+    public func engineOpacity(reducedMotion: Bool) -> Double {
+        reducedMotion ? 0.65 : 0.65 + 0.25 * sin(phase * .pi * 2)
+    }
+
     public func shipOffset(reducedMotion: Bool) -> Double {
         reducedMotion ? 0 : 3 * sin(phase * .pi / 6)
     }

@@ -3,6 +3,8 @@ import FlybyNighterCore
 
 public enum VisualFeedbackCue: Equatable, Sendable {
     case playerShot
+    case poweredShot(PowerKind)
+    case runStarted
     case enemyRemoved
     case playerDamaged
     case giftCollected(GiftKind)
@@ -18,10 +20,16 @@ struct GameEventFeedback: Equatable {
 }
 
 enum GameEventFeedbackMapper {
-    static func feedback(for event: GameEvent) -> GameEventFeedback? {
+    static func feedback(for event: GameEvent, power: PowerKind? = nil) -> GameEventFeedback? {
         switch event {
         case .playerFired:
+            if let power {
+                return GameEventFeedback(audioCue: power == .rapid ? .rapidShot : .spreadShot,
+                                         visualCue: .poweredShot(power))
+            }
             return GameEventFeedback(audioCue: .playerShot, visualCue: .playerShot)
+        case .runStarted:
+            return GameEventFeedback(audioCue: .launch, visualCue: .runStarted)
         case .enemyRemoved:
             return GameEventFeedback(audioCue: .enemyRemoved, visualCue: .enemyRemoved)
         case .playerDamaged:
@@ -37,19 +45,40 @@ enum GameEventFeedbackMapper {
         case .shieldUsed:
             return GameEventFeedback(audioCue: .shieldUsed, visualCue: .shieldUsed)
         case .powerExpired(let kind):
-            return GameEventFeedback(audioCue: .powerExpired, visualCue: .powerExpired(kind))
+            return GameEventFeedback(audioCue: kind == .rapid ? .rapidExpired : .spreadExpired, visualCue: .powerExpired(kind))
         case .routeCompleted:
             return GameEventFeedback(audioCue: .runCompleted, visualCue: .runCompleted)
         case .runFailed:
             return GameEventFeedback(audioCue: .runFailed, visualCue: .runFailed)
-        case .runStarted,
-             .enemyFired,
+        case .enemyFired,
              .enemySpawned,
              .giftSpawned,
              .obstacleSpawned,
              .damageIgnored:
             return nil
         }
+    }
+}
+ 
+/// Preserve exact event order even when a render frame contains several
+/// simulation ticks, an expiry, a shot and a replacement pickup.
+struct WeaponFeedbackState {
+    var power: PowerKind?
+
+    mutating func feedback(for event: GameEvent) -> GameEventFeedback? {
+        switch event {
+        case .runStarted:
+            power = nil
+        case .giftCollected(.rapid):
+            power = .rapid
+        case .giftCollected(.spread):
+            power = .spread
+        case .powerExpired(let kind):
+            if power == kind { power = nil }
+        default:
+            break
+        }
+        return GameEventFeedbackMapper.feedback(for: event, power: power)
     }
 }
 #endif

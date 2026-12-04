@@ -4,11 +4,12 @@ import Foundation
 import FlybyNighterCore
 
 enum PlaceholderAudioCue: Hashable, CaseIterable {
-    case playerShot
+    case playerShot, rapidShot, spreadShot
+    case launch, routeSelected
     case enemyRemoved
     case playerDamaged
     case giftCollected
-    case rapidCollected, spreadCollected, shieldCollected, powerExpired
+    case rapidCollected, spreadCollected, shieldCollected, rapidExpired, spreadExpired
     case shieldUsed
     case runCompleted
     case runFailed
@@ -35,19 +36,29 @@ final class PlaceholderAudioPlayer {
     func setLifecyclePaused(_ paused: Bool) {
         mix.lifecyclePaused = paused
         if paused { stopAll() }
+        #if os(iOS) || os(tvOS)
+        if !paused && mix.canPlay { try? AVAudioSession.sharedInstance().setActive(true) }
+        #endif
     }
 
     private func applyMix() {
-        ambience.volume = Float(mix.ambience) / 100
-        for player in players { player.volume = Float(mix.effects) / 100 }
-        if mix.ambience == 0 {
-            ambience.stop()
-            currentBed = nil
+        for player in players { player.volume = Float(mix.effectVoiceGain) }
+        if mix.effects == 0 { stopEffects() }
+        if mix.ambience == 0 { stopAmbience() }
+        applyAmbientGains()
+    }
+
+    private func applyAmbientGains() {
+        let gains = crossfade.gains
+        for index in ambientPlayers.indices {
+            ambientPlayers[index].volume = Float(gains[index] * mix.ambientGain)
         }
-        if mix.effects == 0 {
-            for player in players { player.stop() }
-            budget.reset()
-        }
+    }
+
+    func advanceAmbience(deltaTime: Double) {
+        guard mix.canPlay else { return }
+        if let retired = crossfade.advance(deltaTime) { ambientPlayers[retired].stop() }
+        applyAmbientGains()
     }
 
     #if os(iOS) || os(tvOS)
@@ -58,7 +69,8 @@ final class PlaceholderAudioPlayer {
     private let players = (0..<8).map { _ in AVAudioPlayerNode() }
     private var budget = AudioVoiceBudget(capacity: 8)
     private var buffers: [PlaceholderAudioCue: AVAudioPCMBuffer] = [:]
-    private let ambience = AVAudioPlayerNode()
+    private let ambientPlayers = [AVAudioPlayerNode(), AVAudioPlayerNode()]
+    private var crossfade = AmbientCrossfade()
     private var ambientBuffers: [AmbientBed: AVAudioPCMBuffer] = [:]
     private var currentBed: AmbientBed?
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
@@ -74,8 +86,10 @@ final class PlaceholderAudioPlayer {
             engine.attach(player)
             engine.connect(player, to: engine.mainMixerNode, format: format)
         }
-        engine.attach(ambience)
-        engine.connect(ambience, to: engine.mainMixerNode, format: format)
+        for player in ambientPlayers {
+            engine.attach(player)
+            engine.connect(player, to: engine.mainMixerNode, format: format)
+        }
         applyMix()
         for bed in AmbientBed.allCases { ambientBuffers[bed] = makeAmbientBuffer(for: bed) }
         for cue in PlaceholderAudioCue.allCases { buffers[cue] = makeBuffer(for: cue) }
@@ -107,11 +121,20 @@ final class PlaceholderAudioPlayer {
         #endif
     }
 
-    func stopAll() {
+    func stopEffects() {
         for player in players { player.stop() }
-        ambience.stop()
-        currentBed = nil
         budget.reset()
+    }
+
+    private func stopAmbience() {
+        for player in ambientPlayers { player.stop() }
+        crossfade.reset()
+        currentBed = nil
+    }
+
+    func stopAll() {
+        stopEffects()
+        stopAmbience()
     }
 
     func play(_ cue: PlaceholderAudioCue) {
@@ -130,13 +153,21 @@ final class PlaceholderAudioPlayer {
     /// Called from the scene on its owner thread; repeated calls never stack loops.
     func setAmbientBed(_ bed: AmbientBed) {
         guard mix.canPlay, mix.ambience > 0, let buffer = ambientBuffers[bed] else { return }
-        if currentBed == bed && ambience.isPlaying && engine.isRunning { return }
-        ambience.stop()
-        currentBed = nil
-        if !engine.isRunning { try? engine.start() }
+        if !engine.isRunning {
+            stopAmbience()
+            try? engine.start()
+        }
         guard engine.isRunning else { return }
-        ambience.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
-        ambience.play()
+        if currentBed == bed, let slot = crossfade.currentSlot {
+            if ambientPlayers[slot].isPlaying { return }
+            stopAmbience()
+        }
+        let slot = crossfade.begin()
+        let player = ambientPlayers[slot]
+        player.stop()
+        applyAmbientGains()
+        player.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
+        player.play()
         currentBed = bed
     }
 
@@ -165,7 +196,7 @@ final class PlaceholderAudioPlayer {
 
         for frame in 0..<Int(frameCount) {
             let t = Double(frame) / spec.sampleRate
-            let envelope = Self.envelope(time: t, duration: spec.duration)
+            let envelope = ArcadeToneEnvelope.gain(time: t, duration: spec.duration)
             let primary = sin(2.0 * Double.pi * spec.frequency * t)
             let secondary = sin(2.0 * Double.pi * spec.frequency * spec.harmonicRatio * t) * 0.35
             samples[frame] = Float((primary + secondary) * spec.amplitude * envelope)
@@ -174,28 +205,13 @@ final class PlaceholderAudioPlayer {
         return buffer
     }
 
-    private static func envelope(time: Double, duration: Double) -> Double {
-        let attack = 0.01
-        let release = 0.06
 
-        if time < attack {
-            return time / attack
-        }
-
-        let remaining = max(0, duration - time)
-        if remaining < release {
-            return remaining / release
-        }
-
-        let decayProgress = min(1, (time - attack) / max(0.001, duration - attack - release))
-        return 1.0 - 0.45 * decayProgress
-    }
 }
 
 private extension PlaceholderAudioCue {
     var priority: Int {
         switch self {
-        case .playerShot: return 0
+        case .playerShot, .rapidShot, .spreadShot: return 0
         case .enemyRemoved: return 1
         default: return 2
         }
@@ -216,6 +232,26 @@ private struct PlaceholderToneSpec {
             harmonicRatio = 1.5
             duration = 0.055
             amplitude = 0.18
+        case .rapidShot:
+            frequency = 1120
+            harmonicRatio = 1.5
+            duration = 0.045
+            amplitude = 0.17
+        case .spreadShot:
+            frequency = 460
+            harmonicRatio = 2.4
+            duration = 0.09
+            amplitude = 0.19
+        case .launch:
+            frequency = 520
+            harmonicRatio = 2.0
+            duration = 0.24
+            amplitude = 0.20
+        case .routeSelected:
+            frequency = 690
+            harmonicRatio = 1.5
+            duration = 0.10
+            amplitude = 0.16
         case .enemyRemoved:
             frequency = 260
             harmonicRatio = 2.0
@@ -241,10 +277,15 @@ private struct PlaceholderToneSpec {
             harmonicRatio = 2.5
             duration = 0.20
             amplitude = 0.18
-        case .powerExpired:
-            frequency = 300
+        case .rapidExpired:
+            frequency = 510
             harmonicRatio = 0.75
             duration = 0.14
+            amplitude = 0.16
+        case .spreadExpired:
+            frequency = 300
+            harmonicRatio = 0.75
+            duration = 0.19
             amplitude = 0.16
         case .giftCollected:
             frequency = 660
@@ -272,11 +313,12 @@ private struct PlaceholderToneSpec {
 #else
 import FlybyNighterCore
 enum PlaceholderAudioCue: Hashable, CaseIterable {
-    case playerShot
+    case playerShot, rapidShot, spreadShot
+    case launch, routeSelected
     case enemyRemoved
     case playerDamaged
     case giftCollected
-    case rapidCollected, spreadCollected, shieldCollected, powerExpired
+    case rapidCollected, spreadCollected, shieldCollected, rapidExpired, spreadExpired
     case shieldUsed
     case runCompleted
     case runFailed
@@ -291,7 +333,9 @@ final class PlaceholderAudioPlayer {
     func cycleVolume(_ channel: ArcadeAudioChannel) { mix.cycle(channel) }
     func setLifecyclePaused(_ paused: Bool) { mix.lifecyclePaused = paused }
     func play(_ cue: PlaceholderAudioCue) {}
+    func stopEffects() {}
     func stopAll() {}
+    func advanceAmbience(deltaTime: Double) {}
     func setAmbientBed(_ bed: AmbientBed) {}
 }
 #endif
