@@ -11,3 +11,6 @@ Intent: EXP-01, EXP-02, EXP-03, EXP-07.
 - R5: Record original synthesis source/asset provenance. Provide deterministic tests for cue routing, cache/voice policy, priority under rapid fire, loop/transition idempotence, volume/mute, interruption and lifecycle; physical listening tests for audible continuity, fatigue, clipping/clicks and responsiveness. Report actual device and evidence, no invented latency metric.
 
 Acceptance: title → launch → sustained flight → capability pickup amid firing → expiry → outcome → retry; no stale/stacked sounds, clear priority and continuity. Silent and reduced-motion modes retain full playability.
+
+### Owner-directed musical refinement (2026-12-04)
+R6: Replace temporary drone loops with original structured music: a memorable title motif, restrained route-specific rhythmic/melodic loops and a calmer outcome variation. Keep independent Music/SFX gain and the accepted audio session/lifecycle policy. Cache bounded, gap-free loops, generate off the UI/render thread, and never block Play for music. No external music service or third-party samples. M14 retains final soundtrack production and optional richer arrangements; this is a playable original composition candidate subject to listening acceptance.

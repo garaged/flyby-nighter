@@ -67,3 +67,9 @@ Audio remediation: serialized session negotiation off the owner/UI thread; gener
 Resize remediation: expand immediately on a larger class; shrink safely only once the player is within the new bounds, with the previous full field fit meanwhile. Active world positions are unchanged. Adaptive scores use their own namespace; v2 fixed-width scores preserve pre-retune records. Device verification still pending.
 
 Route/title remediation: coupled cave slopes with repeated altitude transitions, inset solid-material detail and depth-dependent vertical parallax; larger title hero, accent framing, stronger wordmark and retained vector trails. New tests check geometry travel and title composition/retention; full route witnesses remain mandatory. Retest A/B/C plus affected audio and score behavior on new head. Original manual results remain historical evidence only.
+
+## Second owner playtest and new refinement — 2026-12-04
+
+Candidate `473729f7d0818cfa0c94cd8bf53450ac1cc89908`: CI 47357221610 and Mobile CI 47357221623 passed. Owner reports the game feels much better and previous comments were addressed properly. Devices/OS not restated; no separate Xcode warning diagnostic transcript supplied. Owner requests actual attractive title music, simpler gameplay music and distinctive obstacle textures per route. New work is a presentation-only refinement before M11 closure, with no combat, collision or scoring changes. SPEC-0054 and non-horizontal routes remain outside this slice.
+
+Music: source-controlled original note-level composition and local synthesis, replacing the production drone beds with four differentiated loops; preserve session negotiation, crossfade, mixer, mute and interruptions. Automated score and PCM tests plus physical listening acceptance required.

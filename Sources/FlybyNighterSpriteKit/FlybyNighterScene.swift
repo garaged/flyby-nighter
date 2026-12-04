@@ -970,7 +970,7 @@ public final class FlybyNighterScene: SKScene {
         for (index, channel) in ArcadeAudioChannel.allCases.enumerated() {
             volumeControls[index].isHidden = soundControl.isHidden
             volumeLabels[index].isHidden = soundControl.isHidden
-            let name = channel == .ambience ? "Amb" : "SFX"
+            let name = channel == .ambience ? "Music" : "SFX"
             volumeLabels[index].text = "\(name): \(audioPlayer.mix.level(for: channel))%"
         }
         switch game.state.runState {

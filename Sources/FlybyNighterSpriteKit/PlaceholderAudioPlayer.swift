@@ -94,6 +94,7 @@ final class PlaceholderAudioPlayer {
     private let ambientPlayers = [AVAudioPlayerNode(), AVAudioPlayerNode()]
     private var crossfade = AmbientCrossfade()
     private var ambientBuffers: [AmbientBed: AVAudioPCMBuffer] = [:]
+    private static let musicQueue = DispatchQueue(label: "org.garaged.flyby-nighter.music-render", qos: .userInitiated)
     private var currentBed: AmbientBed?
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
 
@@ -111,7 +112,7 @@ final class PlaceholderAudioPlayer {
             engine.connect(player, to: engine.mainMixerNode, format: format)
         }
         applyMix()
-        for bed in AmbientBed.allCases { ambientBuffers[bed] = makeAmbientBuffer(for: bed) }
+        prepareMusic()
         for cue in PlaceholderAudioCue.allCases { buffers[cue] = makeBuffer(for: cue) }
         #if !(os(iOS) || os(tvOS))
         try? engine.start()
@@ -204,15 +205,25 @@ final class PlaceholderAudioPlayer {
         currentBed = bed
     }
 
-    private func makeAmbientBuffer(for bed: AmbientBed) -> AVAudioPCMBuffer? {
-        let count = AVAudioFrameCount(format.sampleRate * 4)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count),
-              let samples = buffer.floatChannelData?[0] else { return nil }
-        buffer.frameLength = count
-        for frame in 0..<Int(count) {
-            samples[frame] = Float(bed.sample(at: Double(frame) / format.sampleRate))
+    /// Render title first, then the other original scores. No file IO or
+    /// synthesis happens on the render tick or blocks title interaction.
+    private func prepareMusic() {
+        Self.musicQueue.async { [weak self] in
+            for bed in AmbientBed.allCases {
+                guard self != nil else { return }
+                let pcm = ArcadeMusic.score(for: bed).render()
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, !pcm.isEmpty,
+                          let buffer = AVAudioPCMBuffer(pcmFormat: self.format, frameCapacity: AVAudioFrameCount(pcm.count)),
+                          let destination = buffer.floatChannelData?[0] else { return }
+                    buffer.frameLength = AVAudioFrameCount(pcm.count)
+                    pcm.withUnsafeBufferPointer { source in
+                        if let base = source.baseAddress { destination.update(from: base, count: pcm.count) }
+                    }
+                    self.ambientBuffers[bed] = buffer
+                }
+            }
         }
-        return buffer
     }
 
     private func makeBuffer(for cue: PlaceholderAudioCue) -> AVAudioPCMBuffer? {
