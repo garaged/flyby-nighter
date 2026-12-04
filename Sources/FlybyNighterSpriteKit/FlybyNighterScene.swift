@@ -849,7 +849,7 @@ public final class FlybyNighterScene: SKScene {
         let legacy = highScoreStore.legacyBestScore(for: selectedRouteID)
         // Compact play screen; full developer help remains available in the guide.
         let description = selectedRouteID == .neonRift ? "Into the industrial spine" : "Through fractured glass structures"
-        return "\(description)\nBest: \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "") + "\n\(playtestGuide.releaseIdentity.version)  /  \(playtestGuide.releaseIdentity.build)"
+        return "\(description)\nBest (\(Int(flightSpace.width))w): \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "") + "\n\(playtestGuide.releaseIdentity.version)  /  \(playtestGuide.releaseIdentity.build)"
     }
 
     private var titleInstructionText: String {
@@ -944,7 +944,7 @@ public final class FlybyNighterScene: SKScene {
             actionLabel.text = "REPLAY"
             titleLabel.text = "Route Complete"
             routeLabel.text = "‹  \(selectedRouteDisplayName)  ›"
-            resultLabel.text = "Score \(game.state.score)  •  Best \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
+            resultLabel.text = "Score \(game.state.score)  •  Best (\(Int(flightSpace.width))w): \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
             instructionLabel.text = "Side tap/click or ←/→: change route\nCenter tap/click or Return: replay"
         case .failed:
             setOverlayHidden(false)
@@ -952,7 +952,7 @@ public final class FlybyNighterScene: SKScene {
             actionLabel.text = "RETRY"
             titleLabel.text = "Run Failed"
             routeLabel.text = "‹  \(selectedRouteDisplayName)  ›"
-            resultLabel.text = "Score \(game.state.score)  •  Best \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
+            resultLabel.text = "Score \(game.state.score)  •  Best (\(Int(flightSpace.width))w): \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
             instructionLabel.text = "Side tap/click or ←/→: change route\nCenter tap/click or Return: retry"
         }
         if game.state.runState != .playing {

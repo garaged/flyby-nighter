@@ -49,14 +49,14 @@
 | SPEC-0046 | HUD, menus, icon and launch | Implemented | M10 | Responsive UI and original branding. |
 | SPEC-0047 | Rendering architecture, asset pipeline and acceptance | Implemented | M10 | Retained rendering, provenance and regression gates. |
 
-| SPEC-0048 | Flight space, world coordinates and camera | Accepted | M11 | See M11 detailed contract. |
-| SPEC-0049 | Authored cave topology and terrain collision | Accepted | M11 | See M11 detailed contract. |
-| SPEC-0050 | Route navigation, pacing and compatibility | Accepted | M11 | See M11 detailed contract. |
-| SPEC-0051 | Living title and continuous presentation | Accepted | M11 | See M11 detailed contract. |
-| SPEC-0052 | Original layered audio and lifecycle | Accepted | M11 | See M11 detailed contract. |
-| SPEC-0053 | Capability activation, active feedback and expiry | Accepted | M11 | See M11 detailed contract. |
+| SPEC-0048 | Flight space, world coordinates and camera | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0049 | Authored cave topology and terrain collision | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0050 | Route navigation, pacing and compatibility | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0051 | Living title and continuous presentation | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0052 | Original layered audio and lifecycle | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0053 | Capability activation, active feedback and expiry | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
 | SPEC-0054 | Distinct content and boss encounters | Proposed | M11 | See M11 detailed contract. |
-| SPEC-0055 | Integrated immersive arcade acceptance | Accepted | M11 | See M11 detailed contract. |
+| SPEC-0055 | Integrated immersive arcade acceptance | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
 
 ## Next-cycle planning
 

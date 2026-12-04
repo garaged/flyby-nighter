@@ -1,0 +1,59 @@
+# M11 navigation and audiovisual acceptance
+
+Status: implementation candidate; final exact-head CI and physical-device acceptance required. No manual results are claimed. SPEC-0054 remains Proposed.
+
+## Decisions and traceability
+
+| Contract | Implementation and automated evidence |
+|---|---|
+| SPEC-0048 | Four aspect-aware logical widths (400/800/1200/1600), viewport projection and actual movement/spawn bounds; flight-space and layout tests. A run retains its logical space on resize. |
+| SPEC-0049 | Shared authored cave profile and solid islands, swept movement and projectile occlusion, collision/recovery and topology tests. |
+| SPEC-0050 | Both existing routes retrofitted; geometry traversal and deterministic full combat witnesses across all widths. M9 configuration remains available for regression; M11 high scores are isolated by route and width. |
+| SPEC-0051 | Animated title, immediate play/retry, launch feedback, reduced-motion handling. |
+| SPEC-0052 | Original synthesized audio, bounded voices, independent ambience/SFX controls, crossfade, master mute and lifecycle handling; mixer and audio lifecycle tests. |
+| SPEC-0053 | Distinct Rapid/Spread/Shield active and expiry/absorption feedback; event ordering, state and presentation tests. |
+| SPEC-0055 | Full validation workflow, mobile build and this manual matrix. |
+
+## Recorded automated evidence
+
+- 95c5f86: CI 47118512355 and Mobile CI 47118512348 passed.
+- 6e0136d: CI 47293008749 and Mobile CI 47293008860 passed.
+- 4117e59: CI 47293411061 and Mobile CI 47293411092 passed.
+- d41b748: CI 47293989310 and Mobile CI 47293989319 passed.
+- 221d674: CI 47294373601 and Mobile CI 47294373550 passed, including both routes at four widths.
+- df6f420 and 37fc9ac: Mobile CI 47294761214 and 47295138674 passed; final consolidated CI results must be verified on the PR.
+- Require both workflows to pass on the exact candidate head, not merely on earlier slices.
+
+## Manual handoff
+
+From a clean checkout of the PR branch on a Mac:
+
+```sh
+git fetch origin feature/m11-immersive-arcade
+git switch --detach FETCH_HEAD
+git rev-parse HEAD
+make validate
+make mobile-build
+make run-macos
+```
+
+Use the existing mobile Xcode project/scheme and a physical iPhone and iPad; no new signing or distribution changes are required. Record SHA, device, OS, orientation, results and screenshots/video of defects. Repeat with `make run-macos-muted` if needed. Do not reset historical scores as part of ordinary testing.
+
+| ID | Scenario | Expected observation |
+|---|---|---|
+| A | Title and route select; launch and retry | Living scene, immediate input, no blocking transitions, readable menu/HUD. |
+| B | Phone portrait/landscape, iPad and resizable Mac window | Real usable flight space, readable ship and hazards; resize keeps current run geometry coherent; next run chooses suitable width. |
+| C | Both cave routes and fork/rejoin islands | Solid boundaries match art; meaningful upper/lower decisions and adequate reaction time. |
+| D | Wall collision, shield and recovery | Shield/HP follows normal invulnerability rules; ship can steer out; terrain blocks projectiles. |
+| E | Full Neon Rift and Glass Tide runs | Reasonable pacing, no unreachable pickups, hidden attacks, unfair traps or inability to finish. |
+| F | Rapid, Spread, Shield acquisition and expiry/absorption | Distinct visible and audible feedback, active state and duration/charge match behavior. |
+| G | Master mute and independent ambience/SFX controls | Channels adjust independently; mute preserves mix; no stale/stacked loops or clipping. |
+| H | Background/foreground, interruptions, silent mode, reduced motion | No stuck sound/input; playback respects settings and resumes only appropriately; reduced motion remains readable. |
+| I | Score persistence, route and width changes, retry | Best scores remain isolated by route/width; previous M9 records are not overwritten; replay clears transient state. |
+| J | Sustained play and qualitative comparison with M10 | Stable frame pacing, responsive touch/keyboard, coherent audio, improved immersion. |
+
+All manual rows: **NOT RUN**. Record PASS/FAIL/N/A with reason against the exact tested SHA. Real device rendering, audio behavior and subjective fairness cannot be certified by simulator builds or deterministic witnesses alone.
+
+## Boundaries
+
+No merge, release/version bump or public distribution before acceptance. Existing development identity is retained; use SHA for test identification. SPEC-0054 additional content and boss design remains a product decision. Final soundtrack remains M14; full performance profiling remains M15.

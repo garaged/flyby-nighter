@@ -43,7 +43,7 @@ public struct PlaytestGuide: Equatable, Sendable {
             "Score: enemies + streaks + gifts + clear bonus + remaining HP.",
             "Glass Tide includes the yellow Glass Shear gate pattern."
         ],
-        bestScores: "Best score is saved separately per route.",
+        bestScores: "Best score is saved separately per route and flight width; w denotes logical flight width.",
         debugReset: "Reset scores: --reset-high-scores. Quiet test: --mute-audio."
     )
 

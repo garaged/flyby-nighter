@@ -83,4 +83,23 @@ final class LocalHighScoreStoreTests: XCTestCase {
         XCTAssertEqual(store.bestScore(for: .neonRift), 0)
         XCTAssertEqual(advanced.bestScore(for: .neonRift), 0)
     }
+    func testM11WidthRecordsDoNotOverwriteM9OrEachOther() {
+        let m9 = UserDefaultsHighScoreStore(userDefaults: userDefaults,
+            keyPrefix: "test.best-score", scoringVersion: "m9")
+        let compact = UserDefaultsHighScoreStore(userDefaults: userDefaults,
+            keyPrefix: "test.best-score", scoringVersion: "m11-flight-400")
+        let wide = UserDefaultsHighScoreStore(userDefaults: userDefaults,
+            keyPrefix: "test.best-score", scoringVersion: "m11-flight-1600")
+        XCTAssertTrue(m9.record(score: 2000, for: .neonRift))
+        XCTAssertTrue(compact.record(score: 1100, for: .neonRift))
+        XCTAssertTrue(wide.record(score: 1500, for: .neonRift))
+        XCTAssertEqual(m9.bestScore(for: .neonRift), 2000)
+        XCTAssertEqual(compact.bestScore(for: .neonRift), 1100)
+        XCTAssertEqual(wide.bestScore(for: .neonRift), 1500)
+        XCTAssertEqual(wide.bestScore(for: .glassTide), 0)
+        wide.resetAll()
+        XCTAssertEqual(compact.bestScore(for: .neonRift), 1100)
+        XCTAssertEqual(m9.bestScore(for: .neonRift), 2000)
+        XCTAssertEqual(wide.bestScore(for: .neonRift), 0)
+    }
 }

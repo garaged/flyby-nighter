@@ -9,3 +9,7 @@ asset is involved.
 The current ambient beds are temporary four-second periodic sine/harmonic
 loops. They require device listening and lifecycle verification, and do not
 represent the final composed soundtrack planned for M14.
+
+M11 adds cached synthesized launch, weapon-mode, expiry and shield cues, a
+bounded concurrent voice pool, independent mixer levels and a two-slot ambient
+crossfade. These remain project-authored signals, not recorded samples.
