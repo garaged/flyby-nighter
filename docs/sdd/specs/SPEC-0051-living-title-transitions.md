@@ -11,3 +11,6 @@ Intent: EXP-01, EXP-03, EXP-05, EXP-07.
 - R5: Use existing original vector language and retained resources; no new unreviewed assets or network dependencies.
 
 Evidence: controlled-clock presentation tests, mode transition/restart/lifecycle and input tests, retained-node bounds, actual-device title/game/result screenshots and playtest. Perceived continuity is a human acceptance gate, not guaranteed by animation count.
+
+### Owner acceptance correction (2026-12-04)
+R6: Increase title hierarchy and hero prominence with original retained vector art, route-accent composition, improved wordmark and contrast. Preserve immediate Play, controls, reduced motion and readable compact layouts. Evaluate title aesthetics on actual devices rather than treating a render test as subjective approval.

@@ -45,6 +45,7 @@ public final class FlybyNighterScene: SKScene {
     private let caveFloor = SKShapeNode()
     private let caveCeiling = SKShapeNode()
     private let caveIslands = SKShapeNode()
+    private let caveInlays = SKShapeNode()
     private let obstacleLayer = SKNode()
     private let giftLayer = SKNode()
     private let enemyLayer = SKNode()
@@ -62,6 +63,7 @@ public final class FlybyNighterScene: SKScene {
     private let volumeControls = [SKShapeNode(), SKShapeNode()]
     private let volumeLabels = (0..<2).map { _ in SKLabelNode(fontNamed: "HelveticaNeue-Bold") }
     private let actionLabel = SKLabelNode(fontNamed: "HelveticaNeue-Bold")
+    private let titleHero = TitleHeroNode()
     private let previewShip = ArcadeEntityArt.player(radius: 36)
     private let titleEyebrow = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
     private let routeCard = SKShapeNode()
@@ -390,6 +392,10 @@ public final class FlybyNighterScene: SKScene {
             node.zPosition = 4.5
             worldLayer.addChild(node)
         }
+        caveInlays.strokeColor = ArcadeColor.hullShadow.color
+        caveInlays.lineWidth = 4
+        caveInlays.zPosition = 4.6
+        worldLayer.addChild(caveInlays)
         worldLayer.addChild(obstacleLayer)
         worldLayer.addChild(giftLayer)
         worldLayer.addChild(enemyLayer)
@@ -485,6 +491,8 @@ public final class FlybyNighterScene: SKScene {
         actionLabel.verticalAlignmentMode = .center
         actionLabel.zPosition = 23
         addChild(actionLabel)
+        titleHero.zPosition = 21.5
+        addChild(titleHero)
         previewShip.zPosition = 22
         previewShip.zRotation = 0.23
         addChild(previewShip)
@@ -722,13 +730,17 @@ public final class FlybyNighterScene: SKScene {
             audioPlayer.setAmbientBed(AmbientBed.select(runState: game.state.runState, route: selectedRouteID))
         }
 
+        let worldX = game.state.routeProgress + game.state.player.position.x
+        let opening = game.config.caveProfile?.opening(at: worldX)
+        let verticalTravel = game.state.runState == .title ? 0 : (opening.map { ($0.floor + $0.ceiling) / 2 - 300 } ?? 0)
         routeBackdropNode.render(
             routeID: selectedRouteID,
             routeProgress: game.state.runState == .title ? titleMotion.backgroundProgress : game.state.routeProgress,
             routeLength: game.config.routeLength,
             sceneSize: size,
             visible: true,
-            reducedMotion: reducedMotion
+            reducedMotion: reducedMotion,
+            verticalTravel: verticalTravel
         )
         renderCave()
         renderHUD()
@@ -748,6 +760,7 @@ public final class FlybyNighterScene: SKScene {
             caveFloor.path = nil
             caveCeiling.path = nil
             caveIslands.path = nil
+            caveInlays.path = nil
             return
         }
         let progress = game.state.routeProgress
@@ -756,6 +769,7 @@ public final class FlybyNighterScene: SKScene {
             caveFloor.path = nil
             caveCeiling.path = nil
             caveIslands.path = nil
+            caveInlays.path = nil
             return
         }
         let floor = CGMutablePath()
@@ -776,6 +790,26 @@ public final class FlybyNighterScene: SKScene {
                                    width: CGFloat(island.maxX - island.minX), height: CGFloat(island.maxY - island.minY)))
         }
         caveIslands.path = islands
+        // Inlays are inset into the solid material, never additional collision edges.
+        let inlays = CGMutablePath()
+        for depth in [14.0, 34.0] {
+            for (a, b) in zip(visible, visible.dropFirst()) {
+                if min(a.floor, b.floor) > depth + 3 {
+                    inlays.move(to: CGPoint(x: CGFloat(a.x - progress), y: CGFloat(a.floor - depth)))
+                    inlays.addLine(to: CGPoint(x: CGFloat(b.x - progress), y: CGFloat(b.floor - depth)))
+                }
+                if max(a.ceiling, b.ceiling) < flightSpace.height - depth - 3 {
+                    inlays.move(to: CGPoint(x: CGFloat(a.x - progress), y: CGFloat(a.ceiling + depth)))
+                    inlays.addLine(to: CGPoint(x: CGFloat(b.x - progress), y: CGFloat(b.ceiling + depth)))
+                }
+            }
+        }
+        let glass = selectedRouteID == .glassTide
+        for node in [caveFloor, caveCeiling, caveIslands] {
+            node.fillColor = glass ? ArcadeColor.hullShadow.color : ArcadeColor.structure.color
+        }
+        caveInlays.strokeColor = (glass ? ArcadeColor.glass : ArcadeColor.hullShadow).color
+        caveInlays.path = inlays
     }
 
     private func renderHUD() {
@@ -943,6 +977,7 @@ public final class FlybyNighterScene: SKScene {
         case .title:
             setOverlayHidden(false)
             previewShip.isHidden = false
+            titleHero.isHidden = false
             titleEyebrow.isHidden = false
             routeCard.isHidden = false
             let accent = selectedRouteID == .neonRift ? ArcadeColor.player : ArcadeColor.warning
@@ -953,6 +988,12 @@ public final class FlybyNighterScene: SKScene {
             let center = size.height / 2
             previewShip.position.y = center + CGFloat(l.titleHeroY + titleMotion.shipOffset(reducedMotion: reducedMotion))
             previewShip.setScale(CGFloat(l.titleHeroScale))
+            titleHero.position = CGPoint(x: size.width / 2, y: center + CGFloat(l.titleHeroY))
+            titleHero.setScale(CGFloat(l.titleArtworkScale))
+            titleHero.render(route: selectedRouteID, phase: titleMotion.backgroundProgress / 120, reducedMotion: reducedMotion)
+            overlayBackplate.fillColor = ArcadeColor.void.color.withAlphaComponent(0.86)
+            overlayBackplate.strokeColor = accent.color.withAlphaComponent(0.55)
+            titleLabel.fontColor = ArcadeColor.friendly.color
             previewShip.childNode(withName: "engine")?.alpha = CGFloat(titleMotion.engineOpacity(reducedMotion: reducedMotion))
             titleLabel.position.y = center + CGFloat(l.titleWordmarkY)
             routeLabel.position.y = center + CGFloat(l.titleRouteY)
@@ -984,6 +1025,9 @@ public final class FlybyNighterScene: SKScene {
         if game.state.runState != .playing {
             let l = layout
             if game.state.runState != .title {
+                overlayBackplate.fillColor = ArcadeColor.panel.color
+                overlayBackplate.strokeColor = ArcadeColor.hullShadow.color
+                titleLabel.fontColor = ArcadeColor.player.color
                 titleLabel.position.y = size.height / 2 + CGFloat(l.titleY)
                 routeLabel.position.y = size.height / 2 + CGFloat(l.routeY)
                 resultLabel.position.y = size.height / 2 + CGFloat(l.detailsTop)
@@ -991,7 +1035,7 @@ public final class FlybyNighterScene: SKScene {
                 actionBackplate.fillColor = ArcadeColor.player.color
             }
             let isTitle = game.state.runState == .title
-            fit(titleLabel, font: CGFloat(l.titleFont), width: CGFloat(l.overlayWidth - 28), height: CGFloat(l.overlayHeight * 0.09))
+            fit(titleLabel, font: CGFloat(isTitle ? l.titleDisplayFont : l.titleFont), width: CGFloat(l.overlayWidth - 28), height: CGFloat(l.overlayHeight * (isTitle ? 0.115 : 0.09)))
             fit(routeLabel, font: l.compact ? 14 : 18, width: CGFloat(l.overlayWidth * 0.82), height: CGFloat(l.overlayHeight * 0.05))
             let detailsHeight = isTitle ? l.titleDetailsHeight : l.detailsHeight
             fit(resultLabel, font: CGFloat(l.bodyFont), width: CGFloat(l.overlayWidth - 28), height: CGFloat(detailsHeight))
@@ -1004,6 +1048,7 @@ public final class FlybyNighterScene: SKScene {
         actionBackplate.isHidden = hidden
         actionLabel.isHidden = hidden
         previewShip.isHidden = hidden
+        titleHero.isHidden = true
         titleEyebrow.isHidden = true
         routeCard.isHidden = true
         streakLabel.isHidden = !hidden

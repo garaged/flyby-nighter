@@ -65,3 +65,5 @@ Candidate `9ec937dcd541b95c1d44f3d6f32fe2b3fe37ff98`: CI 47295760122 and Mobile 
 Audio remediation: serialized session negotiation off the owner/UI thread; generation-checked readiness; no playback before activation. Retest cold launch, mute/unmute, background/foreground, interruption and Xcode runtime warnings on physical iOS. Engine node state stays on the scene owner thread.
 
 Resize remediation: expand immediately on a larger class; shrink safely only once the player is within the new bounds, with the previous full field fit meanwhile. Active world positions are unchanged. Adaptive scores use their own namespace; v2 fixed-width scores preserve pre-retune records. Device verification still pending.
+
+Route/title remediation: coupled cave slopes with repeated altitude transitions, inset solid-material detail and depth-dependent vertical parallax; larger title hero, accent framing, stronger wordmark and retained vector trails. New tests check geometry travel and title composition/retention; full route witnesses remain mandatory. Retest A/B/C plus affected audio and score behavior on new head. Original manual results remain historical evidence only.
