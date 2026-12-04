@@ -244,7 +244,7 @@ public final class FlybyNighterScene: SKScene {
             clearPresentation()
             didSetNewBest = false
             flightSpace = layout.preferredFlightSpace
-            game = FlybyNighterGame(config: flightSpace.configuration(from: routeSelection.selectedRoute.config))
+            game = FlybyNighterGame(config: M11Routes.configuration(for: selectedRouteID, flightSpace: flightSpace))
             layoutScene()
             let events = game.restartRun()
             handleGameEvents(events)
@@ -312,7 +312,7 @@ public final class FlybyNighterScene: SKScene {
 
     private func resetForSelectedRoute() {
         flightSpace = layout.preferredFlightSpace
-        game = FlybyNighterGame(config: flightSpace.configuration(from: routeSelection.selectedRoute.config))
+        game = FlybyNighterGame(config: M11Routes.configuration(for: selectedRouteID, flightSpace: flightSpace))
         layoutScene()
         didSetNewBest = false
         clearGameplayInput()
@@ -347,7 +347,9 @@ public final class FlybyNighterScene: SKScene {
             node.fillColor = ArcadeColor.structure.color
             node.strokeColor = ArcadeColor.friendly.color
             node.lineWidth = 2
-            node.zPosition = 0.5
+            // Opaque solid surfaces cover the portions of enemies and gates
+            // embedded in terrain; the player remains above the walls.
+            node.zPosition = 4.5
             worldLayer.addChild(node)
         }
         worldLayer.addChild(obstacleLayer)

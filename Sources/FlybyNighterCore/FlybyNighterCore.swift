@@ -414,6 +414,8 @@ public struct GameConfig: Equatable, Sendable {
     public var encounterStarts: [Double]
     /// Optional world-space terrain; legacy routes remain unaffected when nil.
     public var caveProfile: CaveProfile?
+    /// Authoritative run viewport; legacy and synthetic configurations default to compact.
+    public var flightSpace: FlightSpace = .compact
 
     public init(
         maxHP: Int = 3,
@@ -722,6 +724,11 @@ public struct FlybyNighterGame: Equatable, Sendable {
         guard let cave = config.caveProfile else { return [] }
         let start = Vector2(x: previousProgress + previousPlayer.x, y: previousPlayer.y)
         let end = Vector2(x: state.routeProgress + state.player.position.x, y: state.player.position.y)
+        guard cave.opening(at: start.x) != nil, cave.opening(at: end.x) != nil else {
+            state.routeProgress = previousProgress
+            state.player.position = previousPlayer
+            return applyDamage(from: .terrain)
+        }
         guard let contact = cave.firstContact(from: start, to: end, radius: config.playerCollisionRadius) else { return [] }
         let dx = end.x - start.x, dy = end.y - start.y
         let length = hypot(dx, dy)
@@ -818,7 +825,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
             if !config.encounterStarts.isEmpty {
                 let position = state.enemies[index].position
-                guard position.x >= 0, position.x <= 400, position.y >= 0, position.y <= 600 else { continue }
+                guard position.x >= 0, position.x <= config.flightSpace.width, position.y >= 0, position.y <= config.flightSpace.height else { continue }
             }
             // An enemy cannot spawn a projectile from solid or unknown terrain.
             if let cave = config.caveProfile {
@@ -955,6 +962,10 @@ public struct FlybyNighterGame: Equatable, Sendable {
                                 y: projectile.position.y - projectile.velocity.y * deltaTime)
             let worldStart = Vector2(x: start.x + (isNew ? state.routeProgress : previousProgress), y: start.y)
             let worldEnd = Vector2(x: projectile.position.x + state.routeProgress, y: projectile.position.y)
+            guard cave.containsPoint(worldStart) else {
+                removed.insert(projectile.id)
+                continue
+            }
             let wall = cave.firstContact(from: worldStart, to: worldEnd, radius: projectile.collisionRadius)?.fraction
             var earliest: Double?
             var enemyIndex: Int?
@@ -1067,6 +1078,12 @@ public struct FlybyNighterGame: Equatable, Sendable {
 
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
             let enemy = state.enemies[index]
+            if let cave = config.caveProfile {
+                let p = Vector2(x: state.routeProgress + state.player.position.x, y: state.player.position.y)
+                let e = Vector2(x: state.routeProgress + enemy.position.x, y: enemy.position.y)
+                // Solid terrain occludes body contact as well as projectiles.
+                guard cave.containsPoint(e), cave.firstContact(from: p, to: e, radius: 0) == nil else { continue }
+            }
             let radius = enemy.collisionRadius + config.playerCollisionRadius
             let hitPlayer = config.encounterStarts.isEmpty
                 ? enemy.position.distanceSquared(to: state.player.position) <= radius * radius

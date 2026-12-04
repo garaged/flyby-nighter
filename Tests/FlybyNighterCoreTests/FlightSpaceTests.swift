@@ -51,6 +51,21 @@ final class FlightSpaceTests: XCTestCase {
         XCTAssertEqual(game.state.player.position.x, config.playableBounds.maxX, accuracy: 1e-8)
     }
 
+    func testEnemyInExpandedViewportCanFireBeforeReachingLegacyField() {
+        var config = FlightSpace.wide.configuration(from: .m1)
+        config.encounterStarts = [0]
+        config.routeSpeed = 0
+        config.initialContent = GameContent(enemies: [
+            EnemyState(id: 42, kind: .sentry, spawnProgress: 0,
+                       position: Vector2(x: 900, y: 300), velocity: Vector2(),
+                       hp: 2, collisionRadius: 20, fireCooldownRemaining: 0, fireInterval: 1)
+        ])
+        var game = FlybyNighterGame(config: config)
+        _ = game.startRun()
+        let events = game.update(deltaTime: FixedStepDriver.tick)
+        XCTAssertTrue(events.contains(.enemyFired(enemyID: 42)))
+    }
+
     func testWidthClassesIsolateScoresFromEachOtherAndM9() {
         let namespaces = FlightSpace.allCases.map(\.scoringVersion)
         XCTAssertEqual(Set(namespaces).count, FlightSpace.allCases.count)

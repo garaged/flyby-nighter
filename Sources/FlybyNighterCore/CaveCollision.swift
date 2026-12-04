@@ -12,12 +12,26 @@ public struct CaveContact: Equatable, Sendable {
 }
 
 public extension CaveProfile {
+    func containsPoint(_ point: Vector2) -> Bool {
+        guard point.y.isFinite, let opening = opening(at: point.x) else { return false }
+        return point.y > opening.floor && point.y < opening.ceiling
+    }
+
+    func containsCircle(at point: Vector2, radius: Double) -> Bool {
+        radius.isFinite && radius >= 0 && containsPoint(point) &&
+            firstContact(from: point, to: point, radius: radius) == nil
+    }
+
     func firstContact(from start: Vector2, to end: Vector2, radius: Double) -> CaveContact? {
         guard start.x.isFinite, start.y.isFinite, end.x.isFinite, end.y.isFinite,
               radius.isFinite, radius >= 0 else { return nil }
         var best: CaveContact?
+        let lower = min(start.x, end.x) - radius
+        let upper = max(start.x, end.x) + radius
         for i in 0..<(sections.count - 1) {
             let a = sections[i], b = sections[i + 1]
+            if b.x < lower { continue }
+            if a.x > upper { break }
             for boundary in [CaveContact.Boundary.floor, .ceiling] {
                 let p = Vector2(x: a.x, y: boundary == .floor ? a.floor : a.ceiling)
                 let q = Vector2(x: b.x, y: boundary == .floor ? b.floor : b.ceiling)

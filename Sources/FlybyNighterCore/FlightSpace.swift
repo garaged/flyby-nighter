@@ -26,6 +26,7 @@ public enum FlightSpace: Int, CaseIterable, Sendable {
     /// The base configuration is always the canonical 400-point definition.
     public func configuration(from base: GameConfig) -> GameConfig {
         var result = base
+        result.flightSpace = self
         let extra = width - FlightSpace.compact.width
         result.playableBounds.maxX += extra
         result.initialPlayerPosition.x += extra * 0.35
