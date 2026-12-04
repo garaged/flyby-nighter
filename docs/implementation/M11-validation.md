@@ -6,7 +6,7 @@ Status: implementation candidate; final exact-head CI and physical-device accept
 
 | Contract | Implementation and automated evidence |
 |---|---|
-| SPEC-0048 | Four aspect-aware logical widths (400/800/1200/1600), viewport projection and actual movement/spawn bounds; flight-space and layout tests. A run retains its logical space on resize. |
+| SPEC-0048 | Four aspect-aware logical widths (400/800/1200/1600), viewport projection and actual movement/spawn bounds; flight-space and layout tests. Original candidate retained logical space on resize; revised candidate expands live and safely defers narrowing. |
 | SPEC-0049 | Shared authored cave profile and solid islands, swept movement and projectile occlusion, collision/recovery and topology tests. |
 | SPEC-0050 | Both existing routes retrofitted; geometry traversal and deterministic full combat witnesses across all widths. M9 configuration remains available for regression; M11 high scores are isolated by route and width. |
 | SPEC-0051 | Animated title, immediate play/retry, launch feedback, reduced-motion handling. |
@@ -42,7 +42,7 @@ Use the existing mobile Xcode project/scheme and a physical iPhone and iPad; no 
 | ID | Scenario | Expected observation |
 |---|---|---|
 | A | Title and route select; launch and retry | Living scene, immediate input, no blocking transitions, readable menu/HUD. |
-| B | Phone portrait/landscape, iPad and resizable Mac window | Real usable flight space, readable ship and hazards; resize keeps current run geometry coherent; next run chooses suitable width. |
+| B | Phone portrait/landscape, iPad and resizable Mac window | Real usable flight space, readable ship and hazards; resize preserves active state; wider orientation expands actual bounds; narrower orientation applies when safe. |
 | C | Both cave routes and fork/rejoin islands | Solid boundaries match art; meaningful upper/lower decisions and adequate reaction time. |
 | D | Wall collision, shield and recovery | Shield/HP follows normal invulnerability rules; ship can steer out; terrain blocks projectiles. |
 | E | Full Neon Rift and Glass Tide runs | Reasonable pacing, no unreachable pickups, hidden attacks, unfair traps or inability to finish. |
@@ -52,7 +52,7 @@ Use the existing mobile Xcode project/scheme and a physical iPhone and iPad; no 
 | I | Score persistence, route and width changes, retry | Best scores remain isolated by route/width; previous M9 records are not overwritten; replay clears transient state. |
 | J | Sustained play and qualitative comparison with M10 | Stable frame pacing, responsive touch/keyboard, coherent audio, improved immersion. |
 
-All manual rows: **NOT RUN**. Record PASS/FAIL/N/A with reason against the exact tested SHA. Real device rendering, audio behavior and subjective fairness cannot be certified by simulator builds or deterministic witnesses alone.
+At initial handoff all manual rows were **NOT RUN**; see dated owner results below. Record PASS/FAIL/N/A with reason against the exact tested SHA. Real device rendering, audio behavior and subjective fairness cannot be certified by simulator builds or deterministic witnesses alone.
 
 ## Boundaries
 

@@ -71,6 +71,7 @@ final class PlaceholderAudioPlayer {
     private func requestSession(active: Bool) {
         guard let request = sessionGate.request(active: active) else { return }
         Self.sessionQueue.async { [weak self] in
+            guard self != nil else { return }
             let session = AVAudioSession.sharedInstance()
             let success: Bool
             do {
@@ -128,6 +129,7 @@ final class PlaceholderAudioPlayer {
                 self.stopAll()
                 self.engine.pause()
                 self.sessionGate.invalidate()
+                self.requestSession(active: false)
             case .ended:
                 let rawOptions = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
                 self.mix.interruptionEnded(shouldResume: AVAudioSession.InterruptionOptions(rawValue: rawOptions).contains(.shouldResume))
