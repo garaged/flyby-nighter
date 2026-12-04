@@ -574,6 +574,39 @@ public struct FlybyNighterGame: Equatable, Sendable {
         startRun()
     }
 
+    /// Live viewport changes preserve all active world positions and run state.
+    /// A narrower field is deferred until the player is within its legal bounds.
+    /// Only never-spawned content is repositioned to the new entry edge.
+    @discardableResult
+    public mutating func resizeFlightSpace(to space: FlightSpace, route: RouteID) -> Bool {
+        guard state.runState == .playing, config.caveProfile != nil,
+              space != config.flightSpace else { return false }
+        let next = M11Routes.configuration(for: route, flightSpace: space)
+        guard next.caveProfile == config.caveProfile,
+              next.playableBounds.clamp(state.player.position) == state.player.position else { return false }
+        for i in state.enemies.indices where !state.enemies[i].isActive && !state.enemies[i].isRemoved {
+            if let spawn = next.initialContent.enemies.first(where: { $0.id == state.enemies[i].id }) {
+                state.enemies[i].position = spawn.position
+            }
+        }
+        for i in state.gifts.indices where !state.gifts[i].isActive && !state.gifts[i].isCollected && !state.gifts[i].isExpired {
+            if let spawn = next.initialContent.gifts.first(where: { $0.id == state.gifts[i].id }) {
+                state.gifts[i].position = spawn.position
+            }
+        }
+        for i in state.obstacles.indices where !state.obstacles[i].isActive && !state.obstacles[i].isExpired {
+            if let spawn = next.initialContent.obstacles.first(where: { $0.id == state.obstacles[i].id }) {
+                state.obstacles[i].position = spawn.position
+            }
+        }
+        config.flightSpace = space
+        config.playableBounds = next.playableBounds
+        // Retain a coherent restart configuration as well.
+        config.initialContent = next.initialContent
+        config.initialPlayerPosition = next.initialPlayerPosition
+        return true
+    }
+
     @discardableResult
     public mutating func update(deltaTime rawDeltaTime: TimeInterval, input: GameInput = GameInput()) -> [GameEvent] {
         guard state.runState == .playing else { return [] }

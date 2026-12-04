@@ -1,8 +1,8 @@
 import Foundation
 
 /// SPEC-0048: stable logical flight-space classes selected at the start of a
-/// run. Geometry, input and spawn coordinates use the same rectangle. A resize
-/// only changes projection until the next run; no mid-flight entity teleport.
+/// run or safely resized during play. Geometry, input and spawn coordinates
+/// use the same rectangle; active world positions are never teleported.
 public enum FlightSpace: Int, CaseIterable, Sendable {
     case compact = 400
     case medium = 800
@@ -44,5 +44,6 @@ public enum FlightSpace: Int, CaseIterable, Sendable {
 
     /// A wider field changes reaction time and combat opportunities. Do not
     /// compare its scores to the original M9 records or other flight widths.
-    public var scoringVersion: String { "m11-flight-\(rawValue)" }
+    public var scoringVersion: String { "m11-flight-v2-\(rawValue)" }
+    public static let mixedScoringVersion = "m11-flight-v2-adaptive"
 }

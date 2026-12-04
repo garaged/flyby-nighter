@@ -28,7 +28,13 @@ public final class FlybyNighterScene: SKScene {
     private let highScoreStores = Dictionary(uniqueKeysWithValues: FlightSpace.allCases.map {
         ($0, UserDefaultsHighScoreStore(scoringVersion: $0.scoringVersion))
     })
-    private var highScoreStore: UserDefaultsHighScoreStore { highScoreStores[flightSpace]! }
+    private var resizedRun = false
+    private var pendingFlightSpace: FlightSpace?
+    private let mixedScoreStore = UserDefaultsHighScoreStore(scoringVersion: FlightSpace.mixedScoringVersion)
+    private var highScoreStore: UserDefaultsHighScoreStore {
+        resizedRun ? mixedScoreStore : highScoreStores[flightSpace]!
+    }
+    private var scoreWidthLabel: String { resizedRun ? "Adaptive" : "\(Int(flightSpace.width))w" }
     private let audioPlayer = PlaceholderAudioPlayer()
     private let routeBackdropNode = RouteBackdropNode()
     private let playfieldLayer = SKNode()
@@ -121,7 +127,12 @@ public final class FlybyNighterScene: SKScene {
 
     public override func didChangeSize(_ oldSize: CGSize) {
         super.didChangeSize(oldSize)
-        if game.state.runState == .title { flightSpace = layout.preferredFlightSpace }
+        let preferred = layout.preferredFlightSpace
+        if game.state.runState == .title { flightSpace = preferred }
+        if game.state.runState == .playing {
+            pendingFlightSpace = preferred == flightSpace ? nil : preferred
+            applyPendingFlightSpace()
+        }
         clearGameplayInput()
         layoutScene()
         render()
@@ -158,7 +169,18 @@ public final class FlybyNighterScene: SKScene {
         playerFlashRemaining = max(0, playerFlashRemaining - deltaTime)
         hudPulseRemaining = max(0, hudPulseRemaining - deltaTime)
 
+        applyPendingFlightSpace()
         render()
+    }
+
+    private func applyPendingFlightSpace() {
+        guard let preferred = pendingFlightSpace,
+              game.resizeFlightSpace(to: preferred, route: selectedRouteID) else { return }
+        flightSpace = preferred
+        resizedRun = true
+        pendingFlightSpace = nil
+        clearGameplayInput()
+        layoutScene()
     }
 
     public func setMovement(_ movement: Vector2) {
@@ -254,6 +276,8 @@ public final class FlybyNighterScene: SKScene {
             clearGameplayInput()
             clearPresentation()
             didSetNewBest = false
+            resizedRun = false
+            pendingFlightSpace = nil
             flightSpace = layout.preferredFlightSpace
             game = FlybyNighterGame(config: M11Routes.configuration(for: selectedRouteID, flightSpace: flightSpace))
             layoutScene()
@@ -322,6 +346,8 @@ public final class FlybyNighterScene: SKScene {
     #endif
 
     private func resetForSelectedRoute() {
+        resizedRun = false
+        pendingFlightSpace = nil
         flightSpace = layout.preferredFlightSpace
         game = FlybyNighterGame(config: M11Routes.configuration(for: selectedRouteID, flightSpace: flightSpace))
         layoutScene()
@@ -849,7 +875,7 @@ public final class FlybyNighterScene: SKScene {
         let legacy = highScoreStore.legacyBestScore(for: selectedRouteID)
         // Compact play screen; full developer help remains available in the guide.
         let description = selectedRouteID == .neonRift ? "Into the industrial spine" : "Through fractured glass structures"
-        return "\(description)\nBest (\(Int(flightSpace.width))w): \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "") + "\n\(playtestGuide.releaseIdentity.version)  /  \(playtestGuide.releaseIdentity.build)"
+        return "\(description)\nBest (\(scoreWidthLabel)): \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "") + "\n\(playtestGuide.releaseIdentity.version)  /  \(playtestGuide.releaseIdentity.build)"
     }
 
     private var titleInstructionText: String {
@@ -944,7 +970,7 @@ public final class FlybyNighterScene: SKScene {
             actionLabel.text = "REPLAY"
             titleLabel.text = "Route Complete"
             routeLabel.text = "‹  \(selectedRouteDisplayName)  ›"
-            resultLabel.text = "Score \(game.state.score)  •  Best (\(Int(flightSpace.width))w): \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
+            resultLabel.text = "Score \(game.state.score)  •  Best (\(scoreWidthLabel)): \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
             instructionLabel.text = "Side tap/click or ←/→: change route\nCenter tap/click or Return: replay"
         case .failed:
             setOverlayHidden(false)
@@ -952,7 +978,7 @@ public final class FlybyNighterScene: SKScene {
             actionLabel.text = "RETRY"
             titleLabel.text = "Run Failed"
             routeLabel.text = "‹  \(selectedRouteDisplayName)  ›"
-            resultLabel.text = "Score \(game.state.score)  •  Best (\(Int(flightSpace.width))w): \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
+            resultLabel.text = "Score \(game.state.score)  •  Best (\(scoreWidthLabel)): \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
             instructionLabel.text = "Side tap/click or ←/→: change route\nCenter tap/click or Return: retry"
         }
         if game.state.runState != .playing {
