@@ -15,7 +15,7 @@ final class RouteBackdropNode: SKNode {
     private var layers: [(SKNode, Double)] { [(distant, 0.10), (middle, 0.31), (near, 0.65)] }
 
     func render(routeID: RouteID, routeProgress: Double, routeLength: Double,
-                sceneSize: CGSize, visible: Bool, reducedMotion: Bool = false) {
+                sceneSize: CGSize, visible: Bool, reducedMotion: Bool = false, verticalTravel: Double = 0) {
         isHidden = !visible
         guard visible, sceneSize.width > 0, sceneSize.height > 0 else { return }
         let style = ArcadeEnvironmentStyle(routeID: routeID)
@@ -24,6 +24,7 @@ final class RouteBackdropNode: SKNode {
         }
         for (layer, speed) in layers {
             layer.position.x = CGFloat(style.offset(progress: routeProgress, speed: speed, reducedMotion: reducedMotion))
+            layer.position.y = CGFloat(reducedMotion ? 0 : -verticalTravel * speed * 0.12)
         }
         let fraction = routeLength > 0 ? min(1, max(0, routeProgress / routeLength)) : 0
         exit.isHidden = fraction < 0.9

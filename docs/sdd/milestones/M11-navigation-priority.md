@@ -1,6 +1,6 @@
 # M11 — immersive arcade experience: navigation, atmosphere and feedback
 
-Status: Owner approved transferring dynamic title, sound and stronger capability feedback into M11 on 2026-11-30. Navigation-first direction retained; detailed mechanics and tuning contracts remain proposed until review. M11 formal spec IDs allocated when main and detailed scope are reviewed.
+Status: Owner approved transferring dynamic title, sound and stronger capability feedback into M11 on 2026-11-30. Navigation-first detailed scope accepted 2026-11-30; tuning remains subject to playtest. Boss attack details require later review.
 
 ## Intent
 
@@ -33,4 +33,4 @@ After navigation and audiovisual continuity are validated, expand route variety,
 
 ## Gates
 
-M10 general testing accepted by owner; dynamic title, audio, capability emphasis and richer experiential continuity explicitly transferred to M11. Do not introduce actual collision geometry in a decorative renderer. One coherent M11 branch/PR after M10 merge, with detailed specs accepted before mechanics implementation. Test-first deterministic core, full regression and physical playtest, including measured movement space, readable ship size, navigation fairness and enjoyment. No public distribution, final composed soundtrack or meta progression. M11-A/B are priority deliverables; M11-C content targets are adjustable rather than forcing a quota.
+M10 general testing accepted by owner; dynamic title, audio, capability emphasis and richer experiential continuity explicitly transferred to M11. Do not introduce actual collision geometry in a decorative renderer. M10 merged; use one coherent M11 branch/PR for the accepted mechanics. Test-first deterministic core, full regression and physical playtest, including measured movement space, readable ship size, navigation fairness and enjoyment. No public distribution, final composed soundtrack or meta progression. M11-A/B are priority deliverables; M11-C content targets are adjustable rather than forcing a quota.

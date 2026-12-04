@@ -59,6 +59,10 @@ public final class MacKeyboardGameView: SKView {
     public override func keyDown(with event: NSEvent) {
         guard !event.isARepeat else { return }
 
+        if event.keyCode == KeyCode.mute {
+            gameScene?.toggleAudio()
+            return
+        }
         if event.keyCode == KeyCode.routeOne, selectRoute(.neonRift) {
             return
         }
@@ -110,6 +114,9 @@ public final class MacKeyboardGameView: SKView {
         requestKeyboardFocus()
 
         let location = convert(event.locationInWindow, from: nil)
+        if let scene = gameScene, scene.handleSoundControl(at: scene.convertPoint(fromView: location)) {
+            return
+        }
         let normalizedX = bounds.width > 0 ? location.x / bounds.width : 0.5
         if gameScene?.handleRouteSelectionPointer(normalizedX: normalizedX) == true {
             resetInputState()
@@ -167,6 +174,7 @@ private enum KeyCode {
     static let w: UInt16 = 13
     static let routeOne: UInt16 = 18
     static let routeTwo: UInt16 = 19
+    static let mute: UInt16 = 46 // M
     static let space: UInt16 = 49
     static let returnKey: UInt16 = 36
     static let keypadEnter: UInt16 = 76

@@ -1,7 +1,22 @@
 import XCTest
+import FlybyNighterCore
 @testable import FlybyNighterSpriteKit
 
 final class M10LayoutTests: XCTestCase {
+    func testPreferredFlightSpaceFillsWideViewWithoutStretching() {
+        for (w,h) in [(568.0,320.0),(844,390),(1024,768),(390,844)] {
+            let initial = ArcadeLayout(width: w, height: h)
+            let layout = ArcadeLayout(width: w, height: h, flightSpace: initial.preferredFlightSpace)
+            XCTAssertGreaterThanOrEqual(layout.fieldX, -0.001)
+            XCTAssertLessThanOrEqual(layout.fieldX + layout.flightSpace.width * layout.fieldScale, w + 0.001)
+            XCTAssertLessThanOrEqual(layout.fieldY + layout.flightSpace.height * layout.fieldScale, layout.usableHeight + 0.001)
+            if w > h {
+                XCTAssertGreaterThan(layout.flightSpace.width, 400)
+                XCTAssertGreaterThan(layout.flightSpace.width * layout.fieldScale / w, 0.80)
+            }
+        }
+    }
+
     func testFieldFitsAndPreservesGeometryAcrossOrientations() {
         for (w,h) in [(320.0,568.0),(390,844),(844,390),(768,1024),(1024,768),(640,600)] {
             let layout = ArcadeLayout(width: w, height: h)
