@@ -46,6 +46,7 @@ public final class FlybyNighterScene: SKScene {
     private let caveCeiling = SKShapeNode()
     private let caveIslands = SKShapeNode()
     private let caveInlays = SKShapeNode()
+    private let terrainMaterialLayer = TerrainMaterialLayer()
     private let obstacleLayer = SKNode()
     private let giftLayer = SKNode()
     private let enemyLayer = SKNode()
@@ -392,6 +393,9 @@ public final class FlybyNighterScene: SKScene {
             node.zPosition = 4.5
             worldLayer.addChild(node)
         }
+        terrainMaterialLayer.zPosition = 4.55
+        terrainMaterialLayer.alpha = 0.88
+        worldLayer.addChild(terrainMaterialLayer)
         caveInlays.strokeColor = ArcadeColor.hullShadow.color
         caveInlays.lineWidth = 4
         caveInlays.zPosition = 4.6
@@ -761,6 +765,7 @@ public final class FlybyNighterScene: SKScene {
             caveCeiling.path = nil
             caveIslands.path = nil
             caveInlays.path = nil
+            terrainMaterialLayer.clearMask()
             return
         }
         let progress = game.state.routeProgress
@@ -770,6 +775,7 @@ public final class FlybyNighterScene: SKScene {
             caveCeiling.path = nil
             caveIslands.path = nil
             caveInlays.path = nil
+            terrainMaterialLayer.clearMask()
             return
         }
         let floor = CGMutablePath()
@@ -790,6 +796,13 @@ public final class FlybyNighterScene: SKScene {
                                    width: CGFloat(island.maxX - island.minX), height: CGFloat(island.maxY - island.minY)))
         }
         caveIslands.path = islands
+        let solidMask = CGMutablePath()
+        solidMask.addPath(floor)
+        solidMask.addPath(ceiling)
+        solidMask.addPath(islands)
+        terrainMaterialLayer.render(material: TerrainMaterial(route: selectedRouteID),
+                                    width: flightSpace.width, height: flightSpace.height,
+                                    progress: progress, path: solidMask)
         // Inlays are inset into the solid material, never additional collision edges.
         let inlays = CGMutablePath()
         for depth in [14.0, 34.0] {
@@ -934,11 +947,13 @@ public final class FlybyNighterScene: SKScene {
     private func renderObstacles() {
         let shearIDs = glassShearObstacleIDs
         let time = game.state.elapsedTime
+        let material = TerrainMaterial(route: selectedRouteID)
         obstacleNodes.reconcile(game.state.obstacles.filter { $0.isActive },
-                                id: { $0.id }, make: ArcadeEntityArt.obstacle) { node, obstacle in
+                                id: { $0.id },
+                                make: { TerrainTextureAtlas.obstacle($0, material: material) }) { node, obstacle in
             node.position = Self.cgPoint(obstacle.position)
             if obstacle.kind == .staticObstacle {
-                node.fillColor = ArcadeColor.hullShadow.color
+                node.fillColor = node.fillTexture == nil ? ArcadeColor.hullShadow.color : .white
                 node.strokeColor = ArcadeColor.hostile.color
                 node.lineWidth = 2
             } else {

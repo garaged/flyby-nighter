@@ -11,3 +11,6 @@ Intent: EXP-02, EXP-03, EXP-05.
 - R5: Visible solids use distinct boundary/texture treatment. Decoration remains behind terrain and cannot resemble a collidable wall. No render-owned collision or timers.
 
 Evidence: analytic boundary/corner/sweep/tie tests; property checks on valid and malformed geometry, deterministic full route and recovery witnesses, branch reachability, enemy/gift placement and projectile occlusion; mobile/desktop playtest of visible openings and fair recovery. Retain M9 flat configurations as legacy regression fixtures.
+
+### Owner-directed material refinement (2026-12-04)
+R6: Distinct original solid-material textures per existing route: armored industrial/storage depot plating for Neon Rift and fractured crystalline rock for Glass Tide. Apply to cave floor, ceiling, islands and ordinary solid obstacle bodies; retain their exact collision outlines and gate warning/danger semantics. Cache a bounded atlas and world-locked repeated tiles clipped to the same terrain paths; no art-owned collision, texture stretching across changing cave shapes or per-frame texture generation. Future routes can select a material independently of geometry. Retest hazard readability, texture motion and device performance.
