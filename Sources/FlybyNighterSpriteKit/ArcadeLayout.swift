@@ -11,7 +11,7 @@ struct ArcadeLayout: Equatable {
     var fieldScale: Double { max(0.001, min(width / 400, usableHeight / 600)) }
     var fieldX: Double { (width - 400 * fieldScale) / 2 }
     var fieldY: Double { (usableHeight - 600 * fieldScale) / 2 }
-    var soundControlWidth: Double { min(108, max(1, width)) }
+    var soundControlWidth: Double { min(108, max(1, width / 3)) }
     var soundControlHeight: Double { min(44, max(1, height)) }
     var soundControlX: Double { max(0, width - soundControlWidth) }
     var soundControlY: Double { max(0, height - soundControlHeight) }
@@ -19,11 +19,22 @@ struct ArcadeLayout: Equatable {
         x >= soundControlX && x <= soundControlX + soundControlWidth &&
         y >= soundControlY && y <= soundControlY + soundControlHeight
     }
+    func volumeControlX(_ channel: ArcadeAudioChannel) -> Double {
+        soundControlX - soundControlWidth * (channel == .effects ? 1 : 2)
+    }
+    func volumeChannel(x: Double, y: Double) -> ArcadeAudioChannel? {
+        guard y >= soundControlY && y <= soundControlY + soundControlHeight else { return nil }
+        for channel in ArcadeAudioChannel.allCases {
+            let start = volumeControlX(channel)
+            if x >= start && x < start + soundControlWidth { return channel }
+        }
+        return nil
+    }
     var progressWidth: Double { max(1, width - margin * 2) }
     var titleFont: Double { min(36, max(16, min(width * 0.08, height * 0.10))) }
     var bodyFont: Double { compact ? 12 : 15 }
     var overlayWidth: Double { max(1, min(width - margin * 2, 620)) }
-    var overlayHeight: Double { max(1, min(height - 20, 360)) }
+    var overlayHeight: Double { max(1, min(height - 2 * soundControlHeight, 360)) }
     var hudRow: Double { min(compact ? 14 : 18, max(1, (hudHeight - 12) / 3)) }
     var hudLeftWidth: Double { max(1, progressWidth * 0.62 - 6) }
     var hudRightWidth: Double { max(1, progressWidth - hudLeftWidth - 12) }

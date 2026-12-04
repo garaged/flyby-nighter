@@ -46,6 +46,8 @@ public final class FlybyNighterScene: SKScene {
     private let actionBackplate = SKShapeNode()
     private let soundControl = SKShapeNode()
     private let soundLabel = SKLabelNode(fontNamed: "HelveticaNeue-Bold")
+    private let volumeControls = [SKShapeNode(), SKShapeNode()]
+    private let volumeLabels = (0..<2).map { _ in SKLabelNode(fontNamed: "HelveticaNeue-Bold") }
     private let actionLabel = SKLabelNode(fontNamed: "HelveticaNeue-Bold")
     private let previewShip = ArcadeEntityArt.player(radius: 36)
     private let titleEyebrow = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
@@ -166,6 +168,7 @@ public final class FlybyNighterScene: SKScene {
     }
 
     public var isAudioEnabled: Bool { audioPlayer.isEnabled }
+    var audioMix: ArcadeAudioMix { audioPlayer.mix }
 
     public func toggleAudio() {
         setAudioEnabled(!audioPlayer.isEnabled)
@@ -173,16 +176,25 @@ public final class FlybyNighterScene: SKScene {
 
     /// Consumes the overlay sound control before route selection or play.
     public func handleSoundControl(at point: CGPoint) -> Bool {
-        guard game.state.runState != .playing,
-              layout.containsSoundControl(x: Double(point.x), y: Double(point.y)) else { return false }
-        toggleAudio()
-        return true
+        guard game.state.runState != .playing else { return false }
+        let x = Double(point.x), y = Double(point.y)
+        if layout.containsSoundControl(x: x, y: y) {
+            toggleAudio()
+            return true
+        }
+        if let channel = layout.volumeChannel(x: x, y: y) {
+            audioPlayer.cycleVolume(channel)
+            render()
+            return true
+        }
+        return false
     }
 
     public func setLifecyclePaused(_ paused: Bool) {
         clearGameplayInput()
-        if paused { audioPlayer.stopAll() }
+        audioPlayer.setLifecyclePaused(paused)
         isPaused = paused
+        if !paused { render() }
     }
 
     @discardableResult
@@ -340,6 +352,18 @@ public final class FlybyNighterScene: SKScene {
         soundLabel.verticalAlignmentMode = .center
         soundLabel.zPosition = 31
         addChild(soundLabel)
+        for (control, label) in zip(volumeControls, volumeLabels) {
+            control.fillColor = ArcadeColor.panel.color
+            control.strokeColor = ArcadeColor.secondary.color
+            control.zPosition = 30
+            addChild(control)
+            label.fontColor = ArcadeColor.text.color
+            label.fontSize = 12
+            label.horizontalAlignmentMode = .center
+            label.verticalAlignmentMode = .center
+            label.zPosition = 31
+            addChild(label)
+        }
         hudBackplate.fillColor = ArcadeColor.panel.color
         hudBackplate.strokeColor = .clear
         hudBackplate.zPosition = 10
@@ -437,6 +461,13 @@ public final class FlybyNighterScene: SKScene {
             width: CGFloat(l.soundControlWidth), height: CGFloat(l.soundControlHeight)), cornerWidth: 6, cornerHeight: 6, transform: nil)
         soundLabel.position = CGPoint(x: CGFloat(l.soundControlX + l.soundControlWidth / 2),
                                       y: CGFloat(l.soundControlY + l.soundControlHeight / 2))
+        for (index, channel) in ArcadeAudioChannel.allCases.enumerated() {
+            let x = l.volumeControlX(channel)
+            volumeControls[index].path = CGPath(roundedRect: CGRect(x: CGFloat(x), y: CGFloat(l.soundControlY),
+                width: CGFloat(l.soundControlWidth), height: CGFloat(l.soundControlHeight)), cornerWidth: 6, cornerHeight: 6, transform: nil)
+            volumeLabels[index].position = CGPoint(x: CGFloat(x + l.soundControlWidth / 2),
+                y: CGFloat(l.soundControlY + l.soundControlHeight / 2))
+        }
         playfieldLayer.setScale(CGFloat(l.fieldScale))
         playfieldLayer.position = CGPoint(x: CGFloat(l.fieldX), y: CGFloat(l.fieldY))
         let margin = CGFloat(l.margin)
@@ -818,6 +849,12 @@ public final class FlybyNighterScene: SKScene {
         soundControl.isHidden = game.state.runState == .playing
         soundLabel.isHidden = soundControl.isHidden
         soundLabel.text = audioPlayer.isEnabled ? "Sound: On" : "Sound: Off"
+        for (index, channel) in ArcadeAudioChannel.allCases.enumerated() {
+            volumeControls[index].isHidden = soundControl.isHidden
+            volumeLabels[index].isHidden = soundControl.isHidden
+            let name = channel == .ambience ? "Amb" : "SFX"
+            volumeLabels[index].text = "\(name): \(audioPlayer.mix.level(for: channel))%"
+        }
         switch game.state.runState {
         case .title:
             setOverlayHidden(false)

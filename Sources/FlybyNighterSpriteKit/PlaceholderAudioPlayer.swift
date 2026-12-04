@@ -15,9 +15,44 @@ enum PlaceholderAudioCue: Hashable, CaseIterable {
 }
 
 final class PlaceholderAudioPlayer {
-    var isEnabled = !ProcessInfo.processInfo.arguments.contains("--mute-audio") {
-        didSet { if !isEnabled { stopAll() } }
+    private(set) var mix = ArcadeAudioMix(enabled: !ProcessInfo.processInfo.arguments.contains("--mute-audio"))
+    var isEnabled: Bool {
+        get { mix.enabled }
+        set {
+            mix.setEnabled(newValue)
+            if !mix.canPlay { stopAll() }
+            #if os(iOS) || os(tvOS)
+            if mix.canPlay { try? AVAudioSession.sharedInstance().setActive(true) }
+            #endif
+        }
     }
+
+    func cycleVolume(_ channel: ArcadeAudioChannel) {
+        mix.cycle(channel)
+        applyMix()
+    }
+
+    func setLifecyclePaused(_ paused: Bool) {
+        mix.lifecyclePaused = paused
+        if paused { stopAll() }
+    }
+
+    private func applyMix() {
+        ambience.volume = Float(mix.ambience) / 100
+        for player in players { player.volume = Float(mix.effects) / 100 }
+        if mix.ambience == 0 {
+            ambience.stop()
+            currentBed = nil
+        }
+        if mix.effects == 0 {
+            for player in players { player.stop() }
+            budget.reset()
+        }
+    }
+
+    #if os(iOS) || os(tvOS)
+    private var interruptionObserver: NSObjectProtocol?
+    #endif
 
     private let engine = AVAudioEngine()
     private let players = (0..<8).map { _ in AVAudioPlayerNode() }
@@ -41,10 +76,35 @@ final class PlaceholderAudioPlayer {
         }
         engine.attach(ambience)
         engine.connect(ambience, to: engine.mainMixerNode, format: format)
-        ambience.volume = 0.55
+        applyMix()
         for bed in AmbientBed.allCases { ambientBuffers[bed] = makeAmbientBuffer(for: bed) }
         for cue in PlaceholderAudioCue.allCases { buffers[cue] = makeBuffer(for: cue) }
         try? engine.start()
+        #if os(iOS) || os(tvOS)
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(), queue: .main
+        ) { [weak self] notification in
+            guard let self,
+                  let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            switch type {
+            case .began:
+                self.mix.interruptionBegan()
+                self.stopAll()
+            case .ended:
+                let rawOptions = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+                self.mix.interruptionEnded(shouldResume: AVAudioSession.InterruptionOptions(rawValue: rawOptions).contains(.shouldResume))
+                if self.mix.canPlay { try? AVAudioSession.sharedInstance().setActive(true) }
+            @unknown default: break
+            }
+        }
+        #endif
+    }
+
+    deinit {
+        #if os(iOS) || os(tvOS)
+        if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
+        #endif
     }
 
     func stopAll() {
@@ -55,7 +115,7 @@ final class PlaceholderAudioPlayer {
     }
 
     func play(_ cue: PlaceholderAudioCue) {
-        guard isEnabled, let buffer = buffers[cue] else { return }
+        guard mix.canPlay, mix.effects > 0, let buffer = buffers[cue] else { return }
         if !engine.isRunning { try? engine.start() }
         guard engine.isRunning else { return }
         let spec = PlaceholderToneSpec(cue)
@@ -69,7 +129,7 @@ final class PlaceholderAudioPlayer {
 
     /// Called from the scene on its owner thread; repeated calls never stack loops.
     func setAmbientBed(_ bed: AmbientBed) {
-        guard isEnabled, let buffer = ambientBuffers[bed] else { return }
+        guard mix.canPlay, mix.ambience > 0, let buffer = ambientBuffers[bed] else { return }
         if currentBed == bed && ambience.isPlaying && engine.isRunning { return }
         ambience.stop()
         currentBed = nil
@@ -223,7 +283,13 @@ enum PlaceholderAudioCue: Hashable, CaseIterable {
 }
 
 final class PlaceholderAudioPlayer {
-    var isEnabled = false
+    private(set) var mix = ArcadeAudioMix(enabled: false)
+    var isEnabled: Bool {
+        get { mix.enabled }
+        set { mix.setEnabled(newValue) }
+    }
+    func cycleVolume(_ channel: ArcadeAudioChannel) { mix.cycle(channel) }
+    func setLifecyclePaused(_ paused: Bool) { mix.lifecyclePaused = paused }
     func play(_ cue: PlaceholderAudioCue) {}
     func stopAll() {}
     func setAmbientBed(_ bed: AmbientBed) {}
