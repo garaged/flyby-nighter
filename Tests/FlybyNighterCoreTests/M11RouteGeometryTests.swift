@@ -34,6 +34,29 @@ final class M11RouteGeometryTests: XCTestCase {
         }
     }
 
+    func testRoutesDemandRepeatedClimbsAndDescentsThroughLayeredCorridors() throws {
+        for route in RouteID.allCases {
+            let cave = M11Routes.profile(for: route)
+            let sections = cave.sections
+            var climbs = 0
+            var descents = 0
+            var coupledSlopes = 0
+            for (a, b) in zip(sections, sections.dropFirst()) {
+                let rise = ((b.floor + b.ceiling) - (a.floor + a.ceiling)) / 2
+                if rise > 65 { climbs += 1 }
+                if rise < -65 { descents += 1 }
+                if abs(b.floor - a.floor) > 25 && abs(b.ceiling - a.ceiling) > 25 {
+                    coupledSlopes += 1
+                }
+            }
+            XCTAssertGreaterThanOrEqual(climbs, 4, "\(route)")
+            XCTAssertGreaterThanOrEqual(descents, 4, "\(route)")
+            XCTAssertGreaterThanOrEqual(coupledSlopes, 4, "\(route)")
+            XCTAssertTrue(sections.contains { $0.floor >= 300 })
+            XCTAssertTrue(sections.contains { $0.ceiling <= 280 })
+        }
+    }
+
     /// Geometry-only witness: every supported width traverses the original
     /// authored slopes without damage using the public movement input.
     /// Combat witnesses are separate and do not remove production content.

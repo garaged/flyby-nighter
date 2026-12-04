@@ -11,3 +11,6 @@ Intent: EXP-02, EXP-04, EXP-05.
 - R5: Tune spacing and speed within approved intent using actual playtest; report why any pacing/encounter change improves the experience.
 
 Evidence: geometry/encounter validation, route fixtures with recorded seeds/tick inputs, branch traversal and recovery, persistence tests across score versions, device navigation fairness and route distinctiveness.
+
+### Owner acceptance correction (2026-12-04)
+R6: Existing horizontal routes should feel like travel through changing vertical terrain layers, rather than alternately protruding walls in a flat corridor. Use coupled upper/lower ramps, altitude changes, narrower connecting passages and larger relief chambers. Preserve safe entry, split/rejoin navigation, existing enemy/power contracts and full combat completion witnesses at every width; no new directional route mechanics or boss scope. Reassess qualitative difficulty and sense of travel on device.
