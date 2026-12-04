@@ -11,3 +11,6 @@ Intent: EXP-01–05, EXP-07 and supporting engineering.
 - R5: Compare with M10 baseline, document actual delivered content, unresolved limitations and human enjoyment. Numerical profiling remains M15 where not available, but address noticeable regressions now. No merge before manual acceptance and explicit authorization.
 
 Trace: 0048 camera/input and visibility; 0049 geometry/sweep/occlusion; 0050 reachability/persistence; 0051 presentation lifecycle; 0052 audio policy and listening; 0053 event-state consistency; 0054 authored boss/route tests; 0055 exact-head integration and owner acceptance. Record every evidence result and exception honestly.
+
+### Refinement acceptance (2026-12-04)
+Retest only affected presentation plus regression: title music melody and musical appeal, route music distinctness and lack of fatigue, Music/SFX balance, silent mode/mute/interrupt/retry and Xcode runtime warnings; texture distinction on both routes, alignment during scrolling/rotation, safe vs solid vs pulse gate readability, and responsiveness. Confirm exact SHA, device/OS and owner observations. Previous acceptance is preserved against its historical SHA; no new gameplay or score rules.

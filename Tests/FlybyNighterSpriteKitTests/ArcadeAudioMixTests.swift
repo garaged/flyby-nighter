@@ -1,4 +1,5 @@
 import XCTest
+import FlybyNighterCore
 @testable import FlybyNighterSpriteKit
 
 final class ArcadeAudioMixTests: XCTestCase {
@@ -39,7 +40,7 @@ final class ArcadeAudioMixTests: XCTestCase {
         mix.cycle(.ambience)
         mix.cycle(.ambience)
         XCTAssertEqual(mix.ambience, 100)
-        XCTAssertLessThan(8 * 0.24 * 1.35 * mix.effectVoiceGain + 0.045 * 1.35 * mix.ambientGain, 1)
+        XCTAssertLessThan(8 * 0.24 * 1.35 * mix.effectVoiceGain + ArcadeMusic.peakLimit * mix.ambientGain, 1)
     }
 
     func testInterruptionCannotOverrideMasterMute() {

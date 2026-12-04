@@ -50,10 +50,10 @@
 | SPEC-0047 | Rendering architecture, asset pipeline and acceptance | Implemented | M10 | Retained rendering, provenance and regression gates. |
 
 | SPEC-0048 | Flight space, world coordinates and camera | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
-| SPEC-0049 | Authored cave topology and terrain collision | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0049 | Authored cave topology and terrain collision | Accepted | M11 | Owner accepted navigation corrections; requested route-specific textures under R6; new acceptance pending. |
 | SPEC-0050 | Route navigation, pacing and compatibility | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
 | SPEC-0051 | Living title and continuous presentation | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
-| SPEC-0052 | Original layered audio and lifecycle | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0052 | Original layered audio and lifecycle | Accepted | M11 | Owner accepted prior corrections; requested original title and route music under R6; listening acceptance pending. |
 | SPEC-0053 | Capability activation, active feedback and expiry | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
 | SPEC-0054 | Distinct content and boss encounters | Proposed | M11 | See M11 detailed contract. |
 | SPEC-0055 | Integrated immersive arcade acceptance | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
