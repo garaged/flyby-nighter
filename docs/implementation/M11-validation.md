@@ -57,3 +57,9 @@ All manual rows: **NOT RUN**. Record PASS/FAIL/N/A with reason against the exact
 ## Boundaries
 
 No merge, release/version bump or public distribution before acceptance. Existing development identity is retained; use SHA for test identification. SPEC-0054 additional content and boss design remains a product decision. Final soundtrack remains M14; full performance profiling remains M15.
+
+## Owner playtest — 2026-12-04
+
+Candidate `9ec937dcd541b95c1d44f3d6f32fe2b3fe37ff98`: CI 47295760122 and Mobile CI 47295760048 passed. Owner reported all checklist observations PASS except three not confirmed: A title attractiveness, B rotation/resize usable flight area, C route dynamism. Device/OS not supplied. Remaining work: more compelling title composition, usable landscape expansion during a run, stronger vertical travel through terrain, and Xcode AVAudioSession Hang Risk warnings (previous lines 26, 40, 82; initialization also activated synchronously). Preserve passed mechanics/audio/score behavior; non-horizontal routes deferred explicitly. No acceptance or merge yet.
+
+Audio remediation: serialized session negotiation off the owner/UI thread; generation-checked readiness; no playback before activation. Retest cold launch, mute/unmute, background/foreground, interruption and Xcode runtime warnings on physical iOS. Engine node state stays on the scene owner thread.

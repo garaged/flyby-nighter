@@ -21,9 +21,9 @@ final class PlaceholderAudioPlayer {
         get { mix.enabled }
         set {
             mix.setEnabled(newValue)
-            if !mix.canPlay { stopAll() }
+            if !mix.canPlay { stopAll(); engine.pause() }
             #if os(iOS) || os(tvOS)
-            if mix.canPlay { try? AVAudioSession.sharedInstance().setActive(true) }
+            requestSession(active: mix.canPlay)
             #endif
         }
     }
@@ -35,9 +35,9 @@ final class PlaceholderAudioPlayer {
 
     func setLifecyclePaused(_ paused: Bool) {
         mix.lifecyclePaused = paused
-        if paused { stopAll() }
+        if paused { stopAll(); engine.pause() }
         #if os(iOS) || os(tvOS)
-        if !paused && mix.canPlay { try? AVAudioSession.sharedInstance().setActive(true) }
+        requestSession(active: mix.canPlay)
         #endif
     }
 
@@ -63,6 +63,27 @@ final class PlaceholderAudioPlayer {
 
     #if os(iOS) || os(tvOS)
     private var interruptionObserver: NSObjectProtocol?
+    private static let sessionQueue = DispatchQueue(label: "org.garaged.flyby-nighter.audio-session")
+    private var sessionGate = AudioSessionGate()
+
+    /// Session negotiation runs on a serial worker; mixer and player nodes
+    /// remain on the scene owner thread. Stale completions cannot enable sound.
+    private func requestSession(active: Bool) {
+        guard let request = sessionGate.request(active: active) else { return }
+        Self.sessionQueue.async { [weak self] in
+            let session = AVAudioSession.sharedInstance()
+            let success: Bool
+            do {
+                if active { try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers]) }
+                try session.setActive(active)
+                success = true
+            } catch { success = false }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.sessionGate.complete(request, success: success)
+            }
+        }
+    }
     #endif
 
     private let engine = AVAudioEngine()
@@ -77,9 +98,7 @@ final class PlaceholderAudioPlayer {
 
     init() {
         #if os(iOS) || os(tvOS)
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-        try? session.setActive(true)
+        requestSession(active: mix.canPlay)
         #endif
 
         for player in players {
@@ -93,7 +112,9 @@ final class PlaceholderAudioPlayer {
         applyMix()
         for bed in AmbientBed.allCases { ambientBuffers[bed] = makeAmbientBuffer(for: bed) }
         for cue in PlaceholderAudioCue.allCases { buffers[cue] = makeBuffer(for: cue) }
+        #if !(os(iOS) || os(tvOS))
         try? engine.start()
+        #endif
         #if os(iOS) || os(tvOS)
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(), queue: .main
@@ -105,10 +126,12 @@ final class PlaceholderAudioPlayer {
             case .began:
                 self.mix.interruptionBegan()
                 self.stopAll()
+                self.engine.pause()
+                self.sessionGate.invalidate()
             case .ended:
                 let rawOptions = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
                 self.mix.interruptionEnded(shouldResume: AVAudioSession.InterruptionOptions(rawValue: rawOptions).contains(.shouldResume))
-                if self.mix.canPlay { try? AVAudioSession.sharedInstance().setActive(true) }
+                self.requestSession(active: self.mix.canPlay)
             @unknown default: break
             }
         }
@@ -137,8 +160,16 @@ final class PlaceholderAudioPlayer {
         stopAmbience()
     }
 
+    private var sessionReady: Bool {
+        #if os(iOS) || os(tvOS)
+        return sessionGate.ready
+        #else
+        return true
+        #endif
+    }
+
     func play(_ cue: PlaceholderAudioCue) {
-        guard mix.canPlay, mix.effects > 0, let buffer = buffers[cue] else { return }
+        guard sessionReady, mix.canPlay, mix.effects > 0, let buffer = buffers[cue] else { return }
         if !engine.isRunning { try? engine.start() }
         guard engine.isRunning else { return }
         let spec = PlaceholderToneSpec(cue)
@@ -152,7 +183,7 @@ final class PlaceholderAudioPlayer {
 
     /// Called from the scene on its owner thread; repeated calls never stack loops.
     func setAmbientBed(_ bed: AmbientBed) {
-        guard mix.canPlay, mix.ambience > 0, let buffer = ambientBuffers[bed] else { return }
+        guard sessionReady, mix.canPlay, mix.ambience > 0, let buffer = ambientBuffers[bed] else { return }
         if !engine.isRunning {
             stopAmbience()
             try? engine.start()
