@@ -18,17 +18,35 @@ public final class FlybyNighterScene: SKScene {
     private var touchInput = TouchCombatInput<ObjectIdentifier>()
     #endif
     private var lastUpdateTime: TimeInterval?
+    private var titleMotion = TitleMotion()
     private var playerFlashRemaining: TimeInterval = 0
     private var hudPulseRemaining: TimeInterval = 0
     private var didSetNewBest = false
 
     private let playtestGuide = PlaytestGuide.current
-    private let highScoreStore = UserDefaultsHighScoreStore(scoringVersion: "m9")
+    private(set) var flightSpace: FlightSpace = .compact
+    private let highScoreStores = Dictionary(uniqueKeysWithValues: FlightSpace.allCases.map {
+        ($0, UserDefaultsHighScoreStore(scoringVersion: $0.scoringVersion))
+    })
+    private var resizedRun = false
+    private var pendingFlightSpace: FlightSpace?
+    private let mixedScoreStore = UserDefaultsHighScoreStore(scoringVersion: FlightSpace.mixedScoringVersion)
+    private var highScoreStore: UserDefaultsHighScoreStore {
+        resizedRun ? mixedScoreStore : highScoreStores[flightSpace]!
+    }
+    private var scoreWidthLabel: String { resizedRun ? "Adaptive" : "\(Int(flightSpace.width))w" }
     private let audioPlayer = PlaceholderAudioPlayer()
     private let routeBackdropNode = RouteBackdropNode()
     private let playfieldLayer = SKNode()
     private let worldLayer = SKNode()
+    private let flightCrop = SKCropNode()
+    private let flightMask = SKShapeNode()
     private let feedbackLayer = ArcadeFeedbackLayer()
+    private let caveFloor = SKShapeNode()
+    private let caveCeiling = SKShapeNode()
+    private let caveIslands = SKShapeNode()
+    private let caveInlays = SKShapeNode()
+    private let terrainMaterialLayer = TerrainMaterialLayer()
     private let obstacleLayer = SKNode()
     private let giftLayer = SKNode()
     private let enemyLayer = SKNode()
@@ -41,12 +59,19 @@ public final class FlybyNighterScene: SKScene {
     private let hudBackplate = SKShapeNode()
     private let overlayBackplate = SKShapeNode()
     private let actionBackplate = SKShapeNode()
+    private let soundControl = SKShapeNode()
+    private let soundLabel = SKLabelNode(fontNamed: "HelveticaNeue-Bold")
+    private let volumeControls = [SKShapeNode(), SKShapeNode()]
+    private let volumeLabels = (0..<2).map { _ in SKLabelNode(fontNamed: "HelveticaNeue-Bold") }
     private let actionLabel = SKLabelNode(fontNamed: "HelveticaNeue-Bold")
+    private let titleHero = TitleHeroNode()
     private let previewShip = ArcadeEntityArt.player(radius: 36)
     private let titleEyebrow = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
     private let routeCard = SKShapeNode()
     private let streakLabel = SKLabelNode(fontNamed: "HelveticaNeue-Bold")
-    private var layout: ArcadeLayout { ArcadeLayout(width: Double(size.width), height: Double(size.height)) }
+    private var layout: ArcadeLayout {
+        ArcadeLayout(width: Double(size.width), height: Double(size.height), flightSpace: flightSpace)
+    }
     private let hudLabel = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
     private let powerLabel = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
     private let progressLabel = SKLabelNode(fontNamed: "HelveticaNeue-Medium")
@@ -92,12 +117,26 @@ public final class FlybyNighterScene: SKScene {
         view.isMultipleTouchEnabled = true
         #endif
         configureSceneGraphIfNeeded()
+        if game.state.runState == .title { flightSpace = layout.preferredFlightSpace }
         layoutScene()
         render()
     }
 
+    public override func willMove(from view: SKView) {
+        clearGameplayInput()
+        audioPlayer.stopAll()
+        super.willMove(from: view)
+    }
+
     public override func didChangeSize(_ oldSize: CGSize) {
         super.didChangeSize(oldSize)
+        let preferred = layout.preferredFlightSpace
+        if game.state.runState == .title { flightSpace = preferred }
+        if game.state.runState == .playing {
+            pendingFlightSpace = preferred == flightSpace ? nil : preferred
+            applyPendingFlightSpace()
+        }
+        clearGameplayInput()
         layoutScene()
         render()
     }
@@ -105,7 +144,11 @@ public final class FlybyNighterScene: SKScene {
     public override func update(_ currentTime: TimeInterval) {
         let deltaTime = max(0, min(FixedStepDriver.maximumFrame, lastUpdateTime.map { currentTime - $0 } ?? 0))
         lastUpdateTime = currentTime
+        if game.state.runState == .title {
+            titleMotion.advance(deltaTime: deltaTime, reducedMotion: reducedMotion)
+        }
 
+        let previousPower = game.state.player.activePower?.kind
         let previousHP = game.state.player.hp
         let previousScore = game.state.score
         let defeatedBefore = Set(game.state.enemies.filter { $0.removalReason == .defeated }.map(\.id))
@@ -113,7 +156,8 @@ public final class FlybyNighterScene: SKScene {
         input = touchInput.sample(player: game.state.player.position)
         #endif
         let events = stepDriver.advance(game: &game, frameDelta: deltaTime, input: input)
-        handleGameEvents(events)
+        handleGameEvents(events, initialPower: previousPower)
+        audioPlayer.advanceAmbience(deltaTime: deltaTime)
         for enemy in game.state.enemies where enemy.removalReason == .defeated && !defeatedBefore.contains(enemy.id) {
             showPulse(at: Self.cgPoint(enemy.position), color: ArcadeColor.hostile.color, radius: CGFloat(enemy.collisionRadius), duration: 0.18)
         }
@@ -128,7 +172,18 @@ public final class FlybyNighterScene: SKScene {
         playerFlashRemaining = max(0, playerFlashRemaining - deltaTime)
         hudPulseRemaining = max(0, hudPulseRemaining - deltaTime)
 
+        applyPendingFlightSpace()
         render()
+    }
+
+    private func applyPendingFlightSpace() {
+        guard let preferred = pendingFlightSpace,
+              game.resizeFlightSpace(to: preferred, route: selectedRouteID) else { return }
+        flightSpace = preferred
+        resizedRun = true
+        pendingFlightSpace = nil
+        clearGameplayInput()
+        layoutScene()
     }
 
     public func setMovement(_ movement: Vector2) {
@@ -154,11 +209,37 @@ public final class FlybyNighterScene: SKScene {
 
     public func setAudioEnabled(_ enabled: Bool) {
         audioPlayer.isEnabled = enabled
+        render()
+    }
+
+    public var isAudioEnabled: Bool { audioPlayer.isEnabled }
+    var audioMix: ArcadeAudioMix { audioPlayer.mix }
+
+    public func toggleAudio() {
+        setAudioEnabled(!audioPlayer.isEnabled)
+    }
+
+    /// Consumes the overlay sound control before route selection or play.
+    public func handleSoundControl(at point: CGPoint) -> Bool {
+        guard game.state.runState != .playing else { return false }
+        let x = Double(point.x), y = Double(point.y)
+        if layout.containsSoundControl(x: x, y: y) {
+            toggleAudio()
+            return true
+        }
+        if let channel = layout.volumeChannel(x: x, y: y) {
+            audioPlayer.cycleVolume(channel)
+            render()
+            return true
+        }
+        return false
     }
 
     public func setLifecyclePaused(_ paused: Bool) {
         clearGameplayInput()
+        audioPlayer.setLifecyclePaused(paused)
         isPaused = paused
+        if !paused { render() }
     }
 
     @discardableResult
@@ -166,6 +247,7 @@ public final class FlybyNighterScene: SKScene {
         guard isRouteSelectionAvailable else { return false }
         routeSelection.selectNext()
         resetForSelectedRoute()
+        if playerNode.parent != nil { audioPlayer.play(.routeSelected) }
         return true
     }
 
@@ -174,6 +256,7 @@ public final class FlybyNighterScene: SKScene {
         guard isRouteSelectionAvailable else { return false }
         routeSelection.selectPrevious()
         resetForSelectedRoute()
+        if playerNode.parent != nil { audioPlayer.play(.routeSelected) }
         return true
     }
 
@@ -196,6 +279,11 @@ public final class FlybyNighterScene: SKScene {
             clearGameplayInput()
             clearPresentation()
             didSetNewBest = false
+            resizedRun = false
+            pendingFlightSpace = nil
+            flightSpace = layout.preferredFlightSpace
+            game = FlybyNighterGame(config: M11Routes.configuration(for: selectedRouteID, flightSpace: flightSpace))
+            layoutScene()
             let events = game.restartRun()
             handleGameEvents(events)
             playerFlashRemaining = 0
@@ -217,6 +305,7 @@ public final class FlybyNighterScene: SKScene {
         guard let first = ordered.first else { return }
         if game.state.runState != .playing {
             let location = first.location(in: self)
+            if handleSoundControl(at: location) { return }
             let normalizedX = size.width > 0 ? location.x / size.width : 0.5
             if handleRouteSelectionPointer(normalizedX: normalizedX) { return }
             startOrRestartRun()
@@ -250,7 +339,9 @@ public final class FlybyNighterScene: SKScene {
 
     #if os(macOS)
     public override func mouseUp(with event: NSEvent) {
-        let normalizedX = size.width > 0 ? event.location(in: self).x / size.width : 0.5
+        let location = event.location(in: self)
+        if handleSoundControl(at: location) { return }
+        let normalizedX = size.width > 0 ? location.x / size.width : 0.5
         if !handleRouteSelectionPointer(normalizedX: normalizedX) {
             startOrRestartRun()
         }
@@ -258,7 +349,11 @@ public final class FlybyNighterScene: SKScene {
     #endif
 
     private func resetForSelectedRoute() {
-        game = FlybyNighterGame(config: routeSelection.selectedRoute.config)
+        resizedRun = false
+        pendingFlightSpace = nil
+        flightSpace = layout.preferredFlightSpace
+        game = FlybyNighterGame(config: M11Routes.configuration(for: selectedRouteID, flightSpace: flightSpace))
+        layoutScene()
         didSetNewBest = false
         clearGameplayInput()
         playerFlashRemaining = 0
@@ -268,6 +363,8 @@ public final class FlybyNighterScene: SKScene {
     }
 
     private func clearPresentation() {
+        // Preserve the current bed until render selects the next crossfade.
+        audioPlayer.stopEffects()
         enemyNodes.clear()
         giftNodes.clear()
         obstacleNodes.clear()
@@ -282,7 +379,27 @@ public final class FlybyNighterScene: SKScene {
 
         addChild(routeBackdropNode)
         addChild(playfieldLayer)
-        playfieldLayer.addChild(worldLayer)
+        playfieldLayer.addChild(flightCrop)
+        flightMask.fillColor = .white
+        flightMask.strokeColor = .clear
+        flightCrop.maskNode = flightMask
+        flightCrop.addChild(worldLayer)
+        for node in [caveFloor, caveCeiling, caveIslands] {
+            node.fillColor = ArcadeColor.structure.color
+            node.strokeColor = ArcadeColor.friendly.color
+            node.lineWidth = 2
+            // Opaque solid surfaces cover the portions of enemies and gates
+            // embedded in terrain; the player remains above the walls.
+            node.zPosition = 4.5
+            worldLayer.addChild(node)
+        }
+        terrainMaterialLayer.zPosition = 4.55
+        terrainMaterialLayer.alpha = 0.88
+        worldLayer.addChild(terrainMaterialLayer)
+        caveInlays.strokeColor = ArcadeColor.hullShadow.color
+        caveInlays.lineWidth = 4
+        caveInlays.zPosition = 4.6
+        worldLayer.addChild(caveInlays)
         worldLayer.addChild(obstacleLayer)
         worldLayer.addChild(giftLayer)
         worldLayer.addChild(enemyLayer)
@@ -295,6 +412,28 @@ public final class FlybyNighterScene: SKScene {
         worldLayer.addChild(playerNode)
 
         addChild(feedbackLayer)
+        soundControl.fillColor = ArcadeColor.panel.color
+        soundControl.strokeColor = ArcadeColor.secondary.color
+        soundControl.zPosition = 30
+        addChild(soundControl)
+        soundLabel.fontColor = ArcadeColor.text.color
+        soundLabel.fontSize = 12
+        soundLabel.horizontalAlignmentMode = .center
+        soundLabel.verticalAlignmentMode = .center
+        soundLabel.zPosition = 31
+        addChild(soundLabel)
+        for (control, label) in zip(volumeControls, volumeLabels) {
+            control.fillColor = ArcadeColor.panel.color
+            control.strokeColor = ArcadeColor.secondary.color
+            control.zPosition = 30
+            addChild(control)
+            label.fontColor = ArcadeColor.text.color
+            label.fontSize = 12
+            label.horizontalAlignmentMode = .center
+            label.verticalAlignmentMode = .center
+            label.zPosition = 31
+            addChild(label)
+        }
         hudBackplate.fillColor = ArcadeColor.panel.color
         hudBackplate.strokeColor = .clear
         hudBackplate.zPosition = 10
@@ -356,6 +495,8 @@ public final class FlybyNighterScene: SKScene {
         actionLabel.verticalAlignmentMode = .center
         actionLabel.zPosition = 23
         addChild(actionLabel)
+        titleHero.zPosition = 21.5
+        addChild(titleHero)
         previewShip.zPosition = 22
         previewShip.zRotation = 0.23
         addChild(previewShip)
@@ -388,6 +529,19 @@ public final class FlybyNighterScene: SKScene {
         guard !children.isEmpty else { return }
 
         let l = layout
+        soundControl.path = CGPath(roundedRect: CGRect(x: CGFloat(l.soundControlX), y: CGFloat(l.soundControlY),
+            width: CGFloat(l.soundControlWidth), height: CGFloat(l.soundControlHeight)), cornerWidth: 6, cornerHeight: 6, transform: nil)
+        soundLabel.position = CGPoint(x: CGFloat(l.soundControlX + l.soundControlWidth / 2),
+                                      y: CGFloat(l.soundControlY + l.soundControlHeight / 2))
+        for (index, channel) in ArcadeAudioChannel.allCases.enumerated() {
+            let x = l.volumeControlX(channel)
+            volumeControls[index].path = CGPath(roundedRect: CGRect(x: CGFloat(x), y: CGFloat(l.soundControlY),
+                width: CGFloat(l.soundControlWidth), height: CGFloat(l.soundControlHeight)), cornerWidth: 6, cornerHeight: 6, transform: nil)
+            volumeLabels[index].position = CGPoint(x: CGFloat(x + l.soundControlWidth / 2),
+                y: CGFloat(l.soundControlY + l.soundControlHeight / 2))
+        }
+        flightMask.path = CGPath(rect: CGRect(x: 0, y: 0, width: CGFloat(flightSpace.width),
+                                              height: CGFloat(flightSpace.height)), transform: nil)
         playfieldLayer.setScale(CGFloat(l.fieldScale))
         playfieldLayer.position = CGPoint(x: CGFloat(l.fieldX), y: CGFloat(l.fieldY))
         let margin = CGFloat(l.margin)
@@ -437,7 +591,8 @@ public final class FlybyNighterScene: SKScene {
         instructionLabel.preferredMaxLayoutWidth = max(1, panelWidth - 28)
     }
 
-    private func handleGameEvents(_ events: [GameEvent]) {
+    private func handleGameEvents(_ events: [GameEvent], initialPower: PowerKind? = nil) {
+        var weapon = WeaponFeedbackState(power: initialPower)
         for event in events {
 
             switch event {
@@ -447,7 +602,7 @@ public final class FlybyNighterScene: SKScene {
                 break
             }
 
-            guard let feedback = GameEventFeedbackMapper.feedback(for: event) else { continue }
+            guard let feedback = weapon.feedback(for: event), playerNode.parent != nil else { continue }
 
             if let audioCue = feedback.audioCue {
                 audioPlayer.play(audioCue)
@@ -468,20 +623,41 @@ public final class FlybyNighterScene: SKScene {
                 radius: 5,
                 duration: 0.08
             )
+        case .poweredShot(let kind):
+            showPulse(
+                at: CGPoint(x: CGFloat(game.state.player.position.x + input.aim.vector.x * 24),
+                            y: CGFloat(game.state.player.position.y + input.aim.vector.y * 24)),
+                color: kind == .rapid ? ArcadeColor.friendly.color : ArcadeColor.reward.color,
+                radius: kind == .rapid ? 7 : 11,
+                duration: kind == .rapid ? 0.08 : 0.12
+            )
+        case .runStarted:
+            // Feedback is asynchronous presentation only; the first input
+            // and simulation tick are never gated on a launch animation.
+            flashOverlay(color: ArcadeColor.friendly.color, alpha: 0.08, duration: 0.24)
         case .enemyRemoved:
             // Defeat pulses are placed at the authoritative removed enemy position in update().
             break
         case .playerDamaged:
             showPulse(at: Self.cgPoint(game.state.player.position), color: ArcadeColor.danger.color, radius: 20, duration: 0.20)
             runCameraImpulse(magnitude: 3)
-        case .giftCollected:
-            flashOverlay(color: .green, alpha: 0.12, duration: 0.16)
-            showPulse(at: Self.cgPoint(game.state.player.position), color: ArcadeColor.reward.color, radius: 18, duration: 0.20)
+        case .giftCollected(let kind):
+            let position = Self.cgPoint(game.state.player.position)
+            switch kind {
+            case .rapid:
+                showPulse(at: position, color: ArcadeColor.friendly.color, radius: 12, duration: 0.12)
+                showPulse(at: position, color: ArcadeColor.friendly.color, radius: 18, duration: 0.20)
+            case .spread:
+                showPulse(at: position, color: ArcadeColor.reward.color, radius: 25, duration: 0.24)
+            case .shield:
+                showPulse(at: position, color: ArcadeColor.shield.color, radius: 22, duration: 0.22)
+            }
         case .shieldUsed:
             flashOverlay(color: .cyan, alpha: 0.15, duration: 0.18)
             showPulse(at: Self.cgPoint(game.state.player.position), color: ArcadeColor.shield.color, radius: 22, duration: 0.22)
-        case .powerExpired:
-            flashOverlay(color: .gray, alpha: 0.06, duration: 0.12)
+        case .powerExpired(let kind):
+            let color = kind == .rapid ? ArcadeColor.friendly.color : ArcadeColor.reward.color
+            showPulse(at: Self.cgPoint(game.state.player.position), color: color, radius: 18, duration: 0.16)
         case .runCompleted:
             flashOverlay(color: .green, alpha: 0.18, duration: 0.36)
             runCameraImpulse(magnitude: 3)
@@ -554,15 +730,23 @@ public final class FlybyNighterScene: SKScene {
 
     private func render() {
         guard playerNode.parent != nil else { return }
+        if !isPaused {
+            audioPlayer.setAmbientBed(AmbientBed.select(runState: game.state.runState, route: selectedRouteID))
+        }
 
+        let worldX = game.state.routeProgress + game.state.player.position.x
+        let opening = game.config.caveProfile?.opening(at: worldX)
+        let verticalTravel = game.state.runState == .title ? 0 : (opening.map { ($0.floor + $0.ceiling) / 2 - 300 } ?? 0)
         routeBackdropNode.render(
             routeID: selectedRouteID,
-            routeProgress: game.state.routeProgress,
+            routeProgress: game.state.runState == .title ? titleMotion.backgroundProgress : game.state.routeProgress,
             routeLength: game.config.routeLength,
             sceneSize: size,
             visible: true,
-            reducedMotion: reducedMotion
+            reducedMotion: reducedMotion,
+            verticalTravel: verticalTravel
         )
+        renderCave()
         renderHUD()
         renderPlayer()
         worldLayer.isHidden = game.state.runState == .title
@@ -572,6 +756,73 @@ public final class FlybyNighterScene: SKScene {
         renderEnemies()
         renderProjectiles()
         renderOverlay()
+    }
+
+    /// Uses the same world-space cross sections as the collision code.
+    private func renderCave() {
+        guard let cave = game.config.caveProfile else {
+            caveFloor.path = nil
+            caveCeiling.path = nil
+            caveIslands.path = nil
+            caveInlays.path = nil
+            terrainMaterialLayer.clearMask()
+            return
+        }
+        let progress = game.state.routeProgress
+        let visible = cave.sections(from: progress, through: progress + flightSpace.width)
+        guard let first = visible.first, let last = visible.last else {
+            caveFloor.path = nil
+            caveCeiling.path = nil
+            caveIslands.path = nil
+            caveInlays.path = nil
+            terrainMaterialLayer.clearMask()
+            return
+        }
+        let floor = CGMutablePath()
+        floor.move(to: CGPoint(x: CGFloat(first.x - progress), y: 0))
+        for section in visible { floor.addLine(to: CGPoint(x: CGFloat(section.x - progress), y: CGFloat(section.floor))) }
+        floor.addLine(to: CGPoint(x: CGFloat(last.x - progress), y: 0))
+        floor.closeSubpath()
+        let ceiling = CGMutablePath()
+        ceiling.move(to: CGPoint(x: CGFloat(first.x - progress), y: CGFloat(flightSpace.height)))
+        for section in visible { ceiling.addLine(to: CGPoint(x: CGFloat(section.x - progress), y: CGFloat(section.ceiling))) }
+        ceiling.addLine(to: CGPoint(x: CGFloat(last.x - progress), y: CGFloat(flightSpace.height)))
+        ceiling.closeSubpath()
+        caveFloor.path = floor
+        caveCeiling.path = ceiling
+        let islands = CGMutablePath()
+        for island in cave.islands where island.maxX >= progress && island.minX <= progress + flightSpace.width {
+            islands.addRect(CGRect(x: CGFloat(island.minX - progress), y: CGFloat(island.minY),
+                                   width: CGFloat(island.maxX - island.minX), height: CGFloat(island.maxY - island.minY)))
+        }
+        caveIslands.path = islands
+        let solidMask = CGMutablePath()
+        solidMask.addPath(floor)
+        solidMask.addPath(ceiling)
+        solidMask.addPath(islands)
+        terrainMaterialLayer.render(material: TerrainMaterial(route: selectedRouteID),
+                                    width: flightSpace.width, height: flightSpace.height,
+                                    progress: progress, path: solidMask)
+        // Inlays are inset into the solid material, never additional collision edges.
+        let inlays = CGMutablePath()
+        for depth in [14.0, 34.0] {
+            for (a, b) in zip(visible, visible.dropFirst()) {
+                if min(a.floor, b.floor) > depth + 3 {
+                    inlays.move(to: CGPoint(x: CGFloat(a.x - progress), y: CGFloat(a.floor - depth)))
+                    inlays.addLine(to: CGPoint(x: CGFloat(b.x - progress), y: CGFloat(b.floor - depth)))
+                }
+                if max(a.ceiling, b.ceiling) < flightSpace.height - depth - 3 {
+                    inlays.move(to: CGPoint(x: CGFloat(a.x - progress), y: CGFloat(a.ceiling + depth)))
+                    inlays.addLine(to: CGPoint(x: CGFloat(b.x - progress), y: CGFloat(b.ceiling + depth)))
+                }
+            }
+        }
+        let glass = selectedRouteID == .glassTide
+        for node in [caveFloor, caveCeiling, caveIslands] {
+            node.fillColor = glass ? ArcadeColor.hullShadow.color : ArcadeColor.structure.color
+        }
+        caveInlays.strokeColor = (glass ? ArcadeColor.glass : ArcadeColor.hullShadow).color
+        caveInlays.path = inlays
     }
 
     private func renderHUD() {
@@ -618,6 +869,8 @@ public final class FlybyNighterScene: SKScene {
         if let body = playerNode.childNode(withName: "body") as? SKShapeNode {
             body.fillColor = playerFlashRemaining > 0 ? ArcadeColor.text.color : ArcadeColor.hullShadow.color
         }
+        playerNode.childNode(withName: "rapidIndicator")?.isHidden = game.state.player.activePower?.kind != .rapid
+        playerNode.childNode(withName: "spreadIndicator")?.isHidden = game.state.player.activePower?.kind != .spread
         playerNode.childNode(withName: "shield")?.isHidden = game.state.player.shieldCharges == 0
         playerNode.childNode(withName: "recovery")?.isHidden = game.state.player.invulnerabilityRemaining <= 0
         playerNode.childNode(withName: "engine")?.alpha = input.movement == Vector2() ? 0.4 : 0.8
@@ -628,7 +881,7 @@ public final class FlybyNighterScene: SKScene {
     private var powerDisplayText: String {
         var parts: [String] = []
         if game.state.player.shieldCharges > 0 {
-            parts.append("Shield")
+            parts.append("Shield ×\(game.state.player.shieldCharges)")
         }
         if let activePower = game.state.player.activePower {
             let seconds = max(0, activePower.remainingTime)
@@ -669,7 +922,7 @@ public final class FlybyNighterScene: SKScene {
         let legacy = highScoreStore.legacyBestScore(for: selectedRouteID)
         // Compact play screen; full developer help remains available in the guide.
         let description = selectedRouteID == .neonRift ? "Into the industrial spine" : "Through fractured glass structures"
-        return "\(description)\nBest: \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "") + "\n\(playtestGuide.releaseIdentity.version)  /  \(playtestGuide.releaseIdentity.build)"
+        return "\(description)\nBest (\(scoreWidthLabel)): \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "") + "\n\(playtestGuide.releaseIdentity.version)  /  \(playtestGuide.releaseIdentity.build)"
     }
 
     private var titleInstructionText: String {
@@ -694,11 +947,13 @@ public final class FlybyNighterScene: SKScene {
     private func renderObstacles() {
         let shearIDs = glassShearObstacleIDs
         let time = game.state.elapsedTime
+        let material = TerrainMaterial(route: selectedRouteID)
         obstacleNodes.reconcile(game.state.obstacles.filter { $0.isActive },
-                                id: { $0.id }, make: ArcadeEntityArt.obstacle) { node, obstacle in
+                                id: { $0.id },
+                                make: { TerrainTextureAtlas.obstacle($0, material: material) }) { node, obstacle in
             node.position = Self.cgPoint(obstacle.position)
             if obstacle.kind == .staticObstacle {
-                node.fillColor = ArcadeColor.hullShadow.color
+                node.fillColor = node.fillTexture == nil ? ArcadeColor.hullShadow.color : .white
                 node.strokeColor = ArcadeColor.hostile.color
                 node.lineWidth = 2
             } else {
@@ -724,10 +979,20 @@ public final class FlybyNighterScene: SKScene {
     }
 
     private func renderOverlay() {
+        soundControl.isHidden = game.state.runState == .playing
+        soundLabel.isHidden = soundControl.isHidden
+        soundLabel.text = audioPlayer.isEnabled ? "Sound: On" : "Sound: Off"
+        for (index, channel) in ArcadeAudioChannel.allCases.enumerated() {
+            volumeControls[index].isHidden = soundControl.isHidden
+            volumeLabels[index].isHidden = soundControl.isHidden
+            let name = channel == .ambience ? "Music" : "SFX"
+            volumeLabels[index].text = "\(name): \(audioPlayer.mix.level(for: channel))%"
+        }
         switch game.state.runState {
         case .title:
             setOverlayHidden(false)
             previewShip.isHidden = false
+            titleHero.isHidden = false
             titleEyebrow.isHidden = false
             routeCard.isHidden = false
             let accent = selectedRouteID == .neonRift ? ArcadeColor.player : ArcadeColor.warning
@@ -736,8 +1001,15 @@ public final class FlybyNighterScene: SKScene {
             actionLabel.text = "PLAY ROUTE"
             let l = layout
             let center = size.height / 2
-            previewShip.position.y = center + CGFloat(l.titleHeroY)
+            previewShip.position.y = center + CGFloat(l.titleHeroY + titleMotion.shipOffset(reducedMotion: reducedMotion))
             previewShip.setScale(CGFloat(l.titleHeroScale))
+            titleHero.position = CGPoint(x: size.width / 2, y: center + CGFloat(l.titleHeroY))
+            titleHero.setScale(CGFloat(l.titleArtworkScale))
+            titleHero.render(route: selectedRouteID, phase: titleMotion.backgroundProgress / 120, reducedMotion: reducedMotion)
+            overlayBackplate.fillColor = ArcadeColor.void.color.withAlphaComponent(0.86)
+            overlayBackplate.strokeColor = accent.color.withAlphaComponent(0.55)
+            titleLabel.fontColor = ArcadeColor.friendly.color
+            previewShip.childNode(withName: "engine")?.alpha = CGFloat(titleMotion.engineOpacity(reducedMotion: reducedMotion))
             titleLabel.position.y = center + CGFloat(l.titleWordmarkY)
             routeLabel.position.y = center + CGFloat(l.titleRouteY)
             resultLabel.position.y = center + CGFloat(l.titleDetailsTop)
@@ -754,7 +1026,7 @@ public final class FlybyNighterScene: SKScene {
             actionLabel.text = "REPLAY"
             titleLabel.text = "Route Complete"
             routeLabel.text = "‹  \(selectedRouteDisplayName)  ›"
-            resultLabel.text = "Score \(game.state.score)  •  Best \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
+            resultLabel.text = "Score \(game.state.score)  •  Best (\(scoreWidthLabel)): \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
             instructionLabel.text = "Side tap/click or ←/→: change route\nCenter tap/click or Return: replay"
         case .failed:
             setOverlayHidden(false)
@@ -762,12 +1034,15 @@ public final class FlybyNighterScene: SKScene {
             actionLabel.text = "RETRY"
             titleLabel.text = "Run Failed"
             routeLabel.text = "‹  \(selectedRouteDisplayName)  ›"
-            resultLabel.text = "Score \(game.state.score)  •  Best \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
+            resultLabel.text = "Score \(game.state.score)  •  Best (\(scoreWidthLabel)): \(selectedRouteBestScore)\(bestMarker)\n\(scoreBreakdownText)"
             instructionLabel.text = "Side tap/click or ←/→: change route\nCenter tap/click or Return: retry"
         }
         if game.state.runState != .playing {
             let l = layout
             if game.state.runState != .title {
+                overlayBackplate.fillColor = ArcadeColor.panel.color
+                overlayBackplate.strokeColor = ArcadeColor.hullShadow.color
+                titleLabel.fontColor = ArcadeColor.player.color
                 titleLabel.position.y = size.height / 2 + CGFloat(l.titleY)
                 routeLabel.position.y = size.height / 2 + CGFloat(l.routeY)
                 resultLabel.position.y = size.height / 2 + CGFloat(l.detailsTop)
@@ -775,7 +1050,7 @@ public final class FlybyNighterScene: SKScene {
                 actionBackplate.fillColor = ArcadeColor.player.color
             }
             let isTitle = game.state.runState == .title
-            fit(titleLabel, font: CGFloat(l.titleFont), width: CGFloat(l.overlayWidth - 28), height: CGFloat(l.overlayHeight * 0.09))
+            fit(titleLabel, font: CGFloat(isTitle ? l.titleDisplayFont : l.titleFont), width: CGFloat(l.overlayWidth - 28), height: CGFloat(l.overlayHeight * (isTitle ? 0.115 : 0.09)))
             fit(routeLabel, font: l.compact ? 14 : 18, width: CGFloat(l.overlayWidth * 0.82), height: CGFloat(l.overlayHeight * 0.05))
             let detailsHeight = isTitle ? l.titleDetailsHeight : l.detailsHeight
             fit(resultLabel, font: CGFloat(l.bodyFont), width: CGFloat(l.overlayWidth - 28), height: CGFloat(detailsHeight))
@@ -788,6 +1063,7 @@ public final class FlybyNighterScene: SKScene {
         actionBackplate.isHidden = hidden
         actionLabel.isHidden = hidden
         previewShip.isHidden = hidden
+        titleHero.isHidden = true
         titleEyebrow.isHidden = true
         routeCard.isHidden = true
         streakLabel.isHidden = !hidden

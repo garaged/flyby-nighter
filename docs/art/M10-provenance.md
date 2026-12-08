@@ -24,3 +24,7 @@ Review actual artwork and small-size legibility before replacing the checked-in 
 ## November 30 visual refinement
 
 Original atmosphere gradient is generated locally using CoreGraphics; modular machinery, support, conduit and glass facet shapes remain project-authored AI-assisted vector geometry. Title route card and hero composition reuse the original ship and semantic palette. No external imagery or new binary assets. In-game appearance still requires owner review.
+
+## M11 route material refinement
+
+`Sources/FlybyNighterSpriteKit/TerrainMaterial.swift` defines original AI-assisted industrial plating and fractured mineral patterns rendered locally with CoreGraphics. No external reference images or downloaded textures. Two small cached textures, world-aligned bounded tile layer clipped to authoritative cave paths, and static obstacle texture fills. Gate warnings and collision silhouettes remain unchanged. Actual device readability and performance require playtest.
