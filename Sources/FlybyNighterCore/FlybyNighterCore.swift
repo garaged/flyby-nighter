@@ -749,14 +749,20 @@ public struct FlybyNighterGame: Equatable, Sendable {
         state.player.position = config.playableBounds.clamp(nextPosition)
     }
 
+    /// Converts the accepted horizontal viewport frame to world coordinates.
+    /// All terrain consumers use this seam; the legacy mapping stays exact.
+    private func worldPosition(_ local: Vector2, at progress: Double) -> Vector2 {
+        Vector2(x: progress + local.x, y: local.y)
+    }
+
     /// Bridges screen-relative player positions into the authored route frame.
     /// On contact, stop both the scroll and the player's requested movement at
     /// the same time fraction. This keeps the ship inside its control bounds
     /// and leaves room to steer away before forward scrolling resumes.
     private mutating func resolveTerrainMovement(previousPlayer: Vector2, previousProgress: Double) -> [GameEvent] {
         guard let cave = config.caveProfile else { return [] }
-        let start = Vector2(x: previousProgress + previousPlayer.x, y: previousPlayer.y)
-        let end = Vector2(x: state.routeProgress + state.player.position.x, y: state.player.position.y)
+        let start = worldPosition(previousPlayer, at: previousProgress)
+        let end = worldPosition(state.player.position, at: state.routeProgress)
         guard cave.opening(at: start.x) != nil, cave.opening(at: end.x) != nil else {
             state.routeProgress = previousProgress
             state.player.position = previousPlayer
@@ -863,7 +869,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
             // An enemy cannot spawn a projectile from solid or unknown terrain.
             if let cave = config.caveProfile {
                 let p = state.enemies[index].position
-                let world = Vector2(x: state.routeProgress + p.x, y: p.y)
+                let world = worldPosition(p, at: state.routeProgress)
                 guard let opening = cave.opening(at: world.x),
                       world.y > opening.floor, world.y < opening.ceiling,
                       cave.firstContact(from: world, to: world, radius: 5) == nil else { continue }
@@ -993,8 +999,8 @@ public struct FlybyNighterGame: Equatable, Sendable {
             let isNew = projectile.id >= firstNewProjectileID
             let start = Vector2(x: projectile.position.x - projectile.velocity.x * deltaTime,
                                 y: projectile.position.y - projectile.velocity.y * deltaTime)
-            let worldStart = Vector2(x: start.x + (isNew ? state.routeProgress : previousProgress), y: start.y)
-            let worldEnd = Vector2(x: projectile.position.x + state.routeProgress, y: projectile.position.y)
+            let worldStart = worldPosition(start, at: isNew ? state.routeProgress : previousProgress)
+            let worldEnd = worldPosition(projectile.position, at: state.routeProgress)
             guard cave.containsPoint(worldStart) else {
                 removed.insert(projectile.id)
                 continue
@@ -1112,8 +1118,8 @@ public struct FlybyNighterGame: Equatable, Sendable {
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
             let enemy = state.enemies[index]
             if let cave = config.caveProfile {
-                let p = Vector2(x: state.routeProgress + state.player.position.x, y: state.player.position.y)
-                let e = Vector2(x: state.routeProgress + enemy.position.x, y: enemy.position.y)
+                let p = worldPosition(state.player.position, at: state.routeProgress)
+                let e = worldPosition(enemy.position, at: state.routeProgress)
                 // Solid terrain occludes body contact as well as projectiles.
                 guard cave.containsPoint(e), cave.firstContact(from: p, to: e, radius: 0) == nil else { continue }
             }
