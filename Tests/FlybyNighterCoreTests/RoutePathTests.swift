@@ -34,6 +34,15 @@ final class RoutePathTests: XCTestCase {
         XCTAssertNil(path.frame(at: .nan))
     }
 
+    func testSweepIsSplitAtEveryCrossedTurn() throws {
+        let path = try RoutePath(points: [Vector2(), Vector2(x: 10), Vector2(x: 10, y: 10)])
+        let frames = try XCTUnwrap(path.frames(from: 5, through: 15))
+        XCTAssertEqual(frames.map(\.origin), [Vector2(x: 5), Vector2(x: 10), Vector2(x: 10, y: 5)])
+        XCTAssertEqual(path.frames(from: 10, through: 10)?.count, 1)
+        XCTAssertNil(path.frames(from: 15, through: 5))
+        XCTAssertNil(path.frames(from: 0, through: .infinity))
+    }
+
     func testRejectsMalformedAndUnboundedInput() throws {
         XCTAssertThrowsError(try RoutePath(points: [Vector2()]))
         XCTAssertThrowsError(try RoutePath(points: Array(repeating: Vector2(), count: RoutePath.maximumPoints + 1)))
