@@ -753,7 +753,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
     private mutating func advanceRelayWarden(deltaTime: TimeInterval) -> [GameEvent] {
         guard let gate = config.relayWardenProgress, state.routeProgress >= gate else { return [] }
         guard var warden = relayWarden else {
-            relayWarden = RelayWarden()
+            relayWarden = RelayWarden(health: 12)
             return []
         }
         warden.advance(deltaTime)
