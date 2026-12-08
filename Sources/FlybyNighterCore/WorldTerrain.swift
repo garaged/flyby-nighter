@@ -118,8 +118,10 @@ public struct WorldTerrain: Equatable, Sendable {
         let span = endProgress - startProgress
         func sample(_ progress: Double, _ t: Double) -> Vector2? {
             guard let frame = path.frame(at: progress) else { return nil }
-            return Vector2(x: frame.origin.x + localStart.x + (localEnd.x - localStart.x) * t,
-                           y: frame.origin.y + localStart.y + (localEnd.y - localStart.y) * t)
+            let x = frame.origin.x + localStart.x * (1 - t) + localEnd.x * t
+            let y = frame.origin.y + localStart.y * (1 - t) + localEnd.y * t
+            guard x.isFinite, y.isFinite else { return nil }
+            return Vector2(x: x, y: y)
         }
         if span == 0 {
             guard let start = sample(startProgress, 0), let end = sample(endProgress, 1) else {
