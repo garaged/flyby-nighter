@@ -1,6 +1,6 @@
 # SPEC-0054 — Distinct content and boss encounters
 
-Status: Proposed
+Status: Accepted — owner approved M11-C detailed scope on 2026-12-08
 Milestone: M11-C
 Intent: EXP-02, EXP-05, EXP-06.
 
@@ -10,12 +10,12 @@ Intent: EXP-02, EXP-05, EXP-06.
 - R4: Add data-driven catalog/selection and compatible local bests; existing two routes remain accessible, no required unlock grind or account. Preserve old score namespaces.
 - R5: Validate route and boss reachability, complete deterministic witnesses, phase/transition/terminal/retry/scoring invariants, all supported input modes and physical play. Content quantity subordinate to quality and time spent on A/B.
 
-Acceptance: player can describe meaningful differences across routes and explain how to counter the boss. Final amount and exact boss attack mechanics remain a real product decision once foundation is playable.
+Acceptance: player can describe meaningful differences across routes and explain how to counter the boss. The first M11-C route and boss mechanics are accepted as described below; timing is subject to playtesting.
 
 
-## M11-C detailed proposal — pending product approval
+## M11-C detailed scope — accepted
 
-Working treatment and timings: [M11-C proposal](../milestones/M11C-content-expansion.md). This refinement is Proposed; it does not authorize implementation.
+Working treatment and timings: [M11-C proposal](../milestones/M11C-content-expansion.md). The owner approved this refinement on 2026-12-08.
 
 - R6: Deliver one connected original geothermal relay route with rightward entry, ascending shaft and diagonal junction, culminating in a chamber and short escape. Teach, repeat and combine mechanics with visible route direction, generous entry, a split shaft lane and recovery space. Preserve original material provenance, readable hazard silhouettes and subordinate route music.
 - R7: Introduce mechanically distinct wall sentry, lane ambusher and directional defensive carrier with visible cues, cooldowns and meaningful safe responses. Terrain blocks their projectiles as it does the player's. Do not require optional powerups.

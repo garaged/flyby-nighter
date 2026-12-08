@@ -73,6 +73,6 @@ Decision needed:
 - Should a simple title screen be required, or can launch start directly in-game?
 
 
-## M11-C batched product review — open
+## M11-C batched product review — decided
 
-See [M11-C proposal](milestones/M11C-content-expansion.md): accept or revise the geothermal relay route and direction sequence, fixed world-upright camera with screen-relative controls, proposed three enemy roles and Relay Warden encounter, and one-route/one-boss scope together. Detailed scope remains Proposed until owner decision; merge/release require separate explicit authorization.
+See [M11-C proposal](milestones/M11C-content-expansion.md): accept or revise the geothermal relay route and direction sequence, fixed world-upright camera with screen-relative controls, proposed three enemy roles and Relay Warden encounter, and one-route/one-boss scope together. Owner approved the detailed scope on 2026-12-08; merge/release require separate explicit authorization.

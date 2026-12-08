@@ -55,9 +55,9 @@
 | SPEC-0051 | Living title and continuous presentation | Implemented | M11 | Foundation qualitatively accepted and merged; individual physical evidence limitations are recorded in [M11 validation](../implementation/M11-validation.md). |
 | SPEC-0052 | Original layered audio and lifecycle | Implemented | M11 | Foundation qualitatively accepted and merged; individual physical evidence limitations are recorded in [M11 validation](../implementation/M11-validation.md). |
 | SPEC-0053 | Capability activation, active feedback and expiry | Implemented | M11 | Foundation qualitatively accepted and merged; individual physical evidence limitations are recorded in [M11 validation](../implementation/M11-validation.md). |
-| SPEC-0054 | Distinct content and boss encounters | Proposed | M11-C | Detailed route and boss proposal awaits owner approval. |
+| SPEC-0054 | Distinct content and boss encounters | Accepted | M11-C | Owner approved detailed route and boss scope on 2026-12-08. |
 | SPEC-0055 | Integrated immersive arcade acceptance | Implemented | M11 | Foundation qualitatively accepted and merged; per-row physical evidence limitations documented in [M11 validation](../implementation/M11-validation.md). |
-| SPEC-0056 | Multidirectional route, world and camera | Proposed | M11-C | [M11-C proposal](milestones/M11C-content-expansion.md), pending owner approval. |
+| SPEC-0056 | Multidirectional route, world and camera | Accepted | M11-C | [M11-C scope](milestones/M11C-content-expansion.md), owner approved 2026-12-08. |
 
 ## Next-cycle planning
 
@@ -67,6 +67,6 @@ The [M9–M16 roadmap](roadmap.md) records accepted product direction; the [play
 
 No gameplay code should start until the relevant milestone specs are accepted or explicitly narrowed for a spike.
 
-M11 detailed planning: [immersive arcade milestone](milestones/M11-immersive-arcade.md), [baseline review](../implementation/M11-baseline-review.md). Owner accepted SPEC-0048–0053 and SPEC-0055 on 2026-11-30; SPEC-0054 remains Proposed pending boss details. M10 merged at 1817cb4efc214bc92412436b346ee2f325fdb5a0.
+M11 detailed planning: [immersive arcade milestone](milestones/M11-immersive-arcade.md), [baseline review](../implementation/M11-baseline-review.md). Owner accepted SPEC-0048–0053 and SPEC-0055 on 2026-11-30; SPEC-0054 boss details were subsequently approved for M11-C on 2026-12-08. M10 merged at 1817cb4efc214bc92412436b346ee2f325fdb5a0.
 
-M11 foundation merged through PR #11 at `a22ce8006f4470a07411bf2495036de116819fbd`; owner acceptance is qualitative and does not fill missing per-criterion physical evidence. M11-C detailed scope and SPEC-0054/0056 are Proposed pending one owner review; see [M11-C](milestones/M11C-content-expansion.md).
+M11 foundation merged through PR #11 at `a22ce8006f4470a07411bf2495036de116819fbd`; owner acceptance is qualitative and does not fill missing per-criterion physical evidence. M11-C detailed scope and SPEC-0054/0056 were accepted on 2026-12-08; see [M11-C](milestones/M11C-content-expansion.md).

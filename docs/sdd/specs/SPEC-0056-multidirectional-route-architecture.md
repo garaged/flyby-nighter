@@ -1,6 +1,6 @@
 # SPEC-0056 — Multidirectional route, world and camera contract
 
-Status: Proposed
+Status: Accepted — owner approved M11-C detailed scope on 2026-12-08
 Milestone: M11-C
 Intent: EXP-01–05, EXP-07. Proposal and alternatives: [M11-C milestone](../milestones/M11C-content-expansion.md).
 

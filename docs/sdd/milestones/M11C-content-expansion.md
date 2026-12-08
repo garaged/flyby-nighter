@@ -1,6 +1,6 @@
 # M11-C — Multidirectional routes and content expansion
 
-Status: Proposed for one owner review. No gameplay implementation is authorized until the detailed scope is accepted.
+Status: Accepted by owner on 2026-12-08. Implementation authorized; merge and release require separate authorization.
 Baseline: main a22ce8006f4470a07411bf2495036de116819fbd, merge of PR #11; accepted candidate a092514b27c2138045ffe60d41068319eda4a96e. CI 47362434123 and Mobile CI 47362433482 passed for that candidate, not for this proposal branch.
 Intent: EXP-01–05, EXP-07; original, fun-first, responsive and understandable play.
 
@@ -52,7 +52,7 @@ Progress controls scheduled spawns and completion; world geometry controls colli
 
 ## Proposed requirements and traceability
 
-SPEC-0056 is the proposed direction/coordinate contract; SPEC-0054 remains Proposed and is refined in its own file. Numbers below are binding only if accepted.
+SPEC-0056 is the accepted direction/coordinate contract; SPEC-0054 contains the accepted content scope.
 
 | Requirement | Intent | Evidence |
 |---|---|---|
@@ -91,4 +91,4 @@ No more than one new route and one boss are required for this first slice. No un
 
 ## Batched owner decisions
 
-Approve or revise together: (1) Ember Relay journey and connected horizontal → ascent → diagonal route; (2) fixed world-upright camera and screen-relative movement/firing at turns; (3) three enemy roles and Relay Warden's telegraphed lane attacks/open-core windows, including target timings as tunable starting points; (4) one route and one boss as the M11-C content scope. Approval of this detailed scope permits implementation; it does not authorize merge or release.
+Accepted together on 2026-12-08: (1) Ember Relay journey and connected horizontal → ascent → diagonal route; (2) fixed world-upright camera and screen-relative movement/firing at turns; (3) three enemy roles and Relay Warden's telegraphed lane attacks/open-core windows, including target timings as tunable starting points; (4) one route and one boss as the M11-C content scope. This approval permits implementation; it does not authorize merge or release.
