@@ -628,6 +628,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
         state.routeProgress = Swift.min(config.routeLength, state.routeProgress + config.routeSpeed * deltaTime)
         events.append(contentsOf: resolveTerrainMovement(previousPlayer: previousPlayer, previousProgress: previousProgress))
         guard state.runState == .playing else { return events }
+        rebaseWorldContent(from: previousProgress, to: state.routeProgress)
         updateEncounter()
         events.append(contentsOf: spawnContent())
         advanceWorldContent(deltaTime: deltaTime, routeAdvance: state.routeProgress - previousProgress)
@@ -839,6 +840,28 @@ public struct FlybyNighterGame: Equatable, Sendable {
         return events
     }
 
+    /// Active positions are held in the logical viewport. Preserve their
+    /// world positions while the path-following camera moves, including turns.
+    /// Pending authored content is already expressed in its spawn viewport.
+    private mutating func rebaseWorldContent(from previous: Double, to current: Double) {
+        guard let path = config.routePath, config.worldTerrain != nil,
+              let oldFrame = path.frame(at: previous), let newFrame = path.frame(at: current) else { return }
+        let dx = newFrame.origin.x - oldFrame.origin.x
+        let dy = newFrame.origin.y - oldFrame.origin.y
+        for i in state.enemies.indices where state.enemies[i].isActive && !state.enemies[i].isRemoved {
+            state.enemies[i].position.x -= dx
+            state.enemies[i].position.y -= dy
+        }
+        for i in state.gifts.indices where state.gifts[i].isActive && !state.gifts[i].isCollected && !state.gifts[i].isExpired {
+            state.gifts[i].position.x -= dx
+            state.gifts[i].position.y -= dy
+        }
+        for i in state.obstacles.indices where state.obstacles[i].isActive && !state.obstacles[i].isExpired {
+            state.obstacles[i].position.x -= dx
+            state.obstacles[i].position.y -= dy
+        }
+    }
+
     private mutating func advanceWorldContent(deltaTime: TimeInterval, routeAdvance: Double) {
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
             if state.enemies[index].approachWarningRemaining > 0 {
@@ -850,7 +873,9 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
 
         for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected && !state.gifts[index].isExpired {
-            state.gifts[index].position.x -= config.caveProfile == nil ? config.routeSpeed * deltaTime : routeAdvance
+            if config.routePath == nil || config.worldTerrain == nil {
+                state.gifts[index].position.x -= config.caveProfile == nil ? config.routeSpeed * deltaTime : routeAdvance
+            }
         }
 
         for index in state.obstacles.indices where state.obstacles[index].isActive {

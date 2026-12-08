@@ -44,6 +44,25 @@ final class WorldTerrainMovementIntegrationTests: XCTestCase {
         XCTAssertFalse(events.contains(.enemyFired(enemyID: 8)))
     }
 
+    func testActiveGiftRemainsFixedInWorldThroughTurn() throws {
+        var c = GameConfig.m0
+        c.initialPlayerPosition = Vector2(x: 10, y: 10)
+        c.routePath = try RoutePath(points: [Vector2(), Vector2(x: 10), Vector2(x: 10, y: 20)])
+        c.routeLength = 30
+        c.routeSpeed = 10
+        c.worldTerrain = try WorldTerrain(solids: [])
+        c.initialContent = GameContent(gifts: [
+            GiftState(id: 1, kind: .rapid, spawnProgress: 0, position: Vector2(x: 200, y: 200))
+        ])
+        var game = FlybyNighterGame(config: c)
+        _ = game.startRun()
+        _ = game.update(deltaTime: 0)
+        _ = game.update(deltaTime: 1.5)
+        XCTAssertEqual(game.state.gifts[0].position.x, 190, accuracy: 1e-9)
+        XCTAssertEqual(game.state.gifts[0].position.y, 195, accuracy: 1e-9)
+        XCTAssertTrue(game.state.gifts[0].isActive)
+    }
+
     func testInvalidRouteDomainDoesNotAdvancePlayer() throws {
         var config = GameConfig.m0
         config.initialContent = .empty
