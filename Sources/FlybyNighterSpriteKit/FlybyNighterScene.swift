@@ -749,6 +749,7 @@ public final class FlybyNighterScene: SKScene {
         let worldX = game.state.routeProgress + game.state.player.position.x
         let opening = game.config.caveProfile?.opening(at: worldX)
         let verticalTravel = game.state.runState == .title ? 0 : (opening.map { ($0.floor + $0.ceiling) / 2 - 300 } ?? 0)
+        let travel = game.state.runState == .title ? nil : game.config.routePath?.frame(at: game.state.routeProgress)?.origin
         routeBackdropNode.render(
             routeID: selectedRouteID,
             routeProgress: game.state.runState == .title ? titleMotion.backgroundProgress : game.state.routeProgress,
@@ -756,7 +757,8 @@ public final class FlybyNighterScene: SKScene {
             sceneSize: size,
             visible: true,
             reducedMotion: reducedMotion,
-            verticalTravel: verticalTravel
+            verticalTravel: travel?.y ?? verticalTravel,
+            horizontalTravel: travel?.x
         )
         renderCave()
         renderWorldTerrain()
