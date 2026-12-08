@@ -3,7 +3,7 @@ import Foundation
 /// SPEC-0054/R6. Ember Relay's original traversal geometry. The route catalog
 /// can expose this configuration once the encounter and presentation are wired.
 enum EmberRelayTraversal {
-    static func configuration(for space: FlightSpace) -> GameConfig {
+    static func configuration(for space: FlightSpace, withWarden: Bool = false) -> GameConfig {
         var config = GameConfig.m0
         config.flightSpace = space
         config.initialPlayerPosition = Vector2(x: 110, y: 300)
@@ -16,6 +16,7 @@ enum EmberRelayTraversal {
         config.routeLength = path.length
         config.routePath = path
         config.worldTerrain = terrain
+        if withWarden { config.relayWardenProgress = path.length - 500 }
         return config
     }
 

@@ -2,11 +2,11 @@ import XCTest
 @testable import FlybyNighterCore
 
 final class M4RoutesTests: XCTestCase {
-    func testRouteCatalogContainsTwoUniqueOriginalRoutes() {
+    func testRouteCatalogContainsThreeUniqueOriginalRoutes() {
         let routes = RouteCatalog.all
 
-        XCTAssertEqual(routes.map(\.id), [.neonRift, .glassTide])
-        XCTAssertEqual(Set(routes.map(\.displayName)).count, 2)
+        XCTAssertEqual(routes.map(\.id), [.neonRift, .glassTide, .emberRelay])
+        XCTAssertEqual(Set(routes.map(\.displayName)).count, 3)
         XCTAssertTrue(routes.allSatisfy { !$0.summary.isEmpty })
         XCTAssertTrue(routes.allSatisfy { $0.segmentNames.count == 7 })
     }

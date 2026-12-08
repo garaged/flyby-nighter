@@ -33,7 +33,7 @@ public struct PlaytestGuide: Equatable, Sendable {
 
     public static let current = PlaytestGuide(
         title: "How to play",
-        routeSelection: "Routes: ROUTE 1/2 or ROUTE 2/2. macOS: 1/2 or arrows; iPhone/iPad: side taps.",
+        routeSelection: "Routes: macOS arrows or iPhone/iPad side taps.",
         controls: [
             "Start/replay: center tap/click or Return.",
             "Move: WASD/arrows on macOS, drag on touch.",

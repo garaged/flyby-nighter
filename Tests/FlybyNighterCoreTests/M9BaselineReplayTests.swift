@@ -4,7 +4,7 @@ import XCTest
 /// Characterization of M8's authored routes, not a balance or completion witness.
 final class M9BaselineReplayTests: XCTestCase {
     func testAuthoredRoutesReplayIdenticallyAndRestartCleanly() {
-        for route in RouteCatalog.all {
+        for route in RouteCatalog.all where route.id != .emberRelay {
             let config = route.id == .neonRift ? GameConfig.m1 : GameConfig.m4GlassTide
             var first = FlybyNighterGame(config: config)
             var second = FlybyNighterGame(config: config)

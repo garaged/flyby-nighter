@@ -2,6 +2,18 @@ import XCTest
 @testable import FlybyNighterCore
 
 final class EmberRelayTraversalTests: XCTestCase {
+    func testSelectableRouteReachesChamberDefeatsWardenAndExits() {
+        let config = M11Routes.configuration(for: .emberRelay, flightSpace: .compact)
+        var game = FlybyNighterGame(config: config)
+        _ = game.startRun()
+        for _ in 0..<6_500 where game.state.runState == .playing {
+            let firing = game.relayWarden != nil
+            _ = game.update(deltaTime: 1.0 / 60, input: GameInput(isFiring: firing))
+        }
+        XCTAssertEqual(game.relayWarden?.phase, .defeated)
+        XCTAssertEqual(game.state.runState, .completed)
+    }
+
     func testCompactAndWideRunsCanNavigateBothShaftLanes() {
         for space in [FlightSpace.compact, .panoramic] {
             for useRightLane in [false, true] {

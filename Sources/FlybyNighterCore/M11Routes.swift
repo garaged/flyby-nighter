@@ -6,8 +6,10 @@ public enum M11Routes {
     private static let maximumSlope = 0.65
 
     public static func configuration(for route: RouteID, flightSpace: FlightSpace) -> GameConfig {
+        guard let cave = profile(for: route) else {
+            return EmberRelayTraversal.configuration(for: flightSpace, withWarden: true)
+        }
         var config = flightSpace.configuration(from: route.definition.config)
-        let cave = profile(for: route)
         config.caveProfile = cave
 
         // Placement uses world-space terrain, not the viewport or renderer.
@@ -49,13 +51,15 @@ public enum M11Routes {
         return config
     }
 
-    public static func profile(for route: RouteID) -> CaveProfile {
+    public static func profile(for route: RouteID) -> CaveProfile? {
         // Source-controlled, validated authored data. Broad entry and exit
         // chambers surround distinct alternating ramps and narrow passages.
         // Padding covers the largest supported viewport and projectile cull area.
         let points: [(Double, Double, Double)]
         let islands: [CaveIsland]
         switch route {
+        case .emberRelay:
+            return nil
         case .neonRift:
             points = [
                 (-1000, 0, 600), (650, 0, 600),
