@@ -46,6 +46,11 @@ public final class FlybyNighterScene: SKScene {
     private let caveCeiling = SKShapeNode()
     private let caveIslands = SKShapeNode()
     private let caveInlays = SKShapeNode()
+    private let worldSolidLayer = SKNode()
+    private let wardenCore = SKShapeNode(circleOfRadius: CGFloat(RelayWardenArena.coreRadius))
+    private let wardenLane = SKShapeNode(rectOf: CGSize(width: CGFloat(RelayWardenArena.laneHalfWidth * 2), height: CGFloat(RelayWardenArena.laneHalfHeight * 2)))
+    private var renderedWorldTerrain: WorldTerrain?
+    private var worldTerrainMask: CGPath?
     private let terrainMaterialLayer = TerrainMaterialLayer()
     private let obstacleLayer = SKNode()
     private let giftLayer = SKNode()
@@ -393,6 +398,13 @@ public final class FlybyNighterScene: SKScene {
             node.zPosition = 4.5
             worldLayer.addChild(node)
         }
+        worldSolidLayer.zPosition = 4.5
+        worldLayer.addChild(worldSolidLayer)
+        wardenCore.position = Self.cgPoint(RelayWardenArena.core)
+        wardenCore.zPosition = 3
+        wardenLane.zPosition = 2
+        worldLayer.addChild(wardenLane)
+        worldLayer.addChild(wardenCore)
         terrainMaterialLayer.zPosition = 4.55
         terrainMaterialLayer.alpha = 0.88
         worldLayer.addChild(terrainMaterialLayer)
@@ -737,6 +749,7 @@ public final class FlybyNighterScene: SKScene {
         let worldX = game.state.routeProgress + game.state.player.position.x
         let opening = game.config.caveProfile?.opening(at: worldX)
         let verticalTravel = game.state.runState == .title ? 0 : (opening.map { ($0.floor + $0.ceiling) / 2 - 300 } ?? 0)
+        let travel = game.state.runState == .title ? nil : game.config.routePath?.frame(at: game.state.routeProgress)?.origin
         routeBackdropNode.render(
             routeID: selectedRouteID,
             routeProgress: game.state.runState == .title ? titleMotion.backgroundProgress : game.state.routeProgress,
@@ -744,9 +757,12 @@ public final class FlybyNighterScene: SKScene {
             sceneSize: size,
             visible: true,
             reducedMotion: reducedMotion,
-            verticalTravel: verticalTravel
+            verticalTravel: travel?.y ?? verticalTravel,
+            horizontalTravel: travel?.x
         )
         renderCave()
+        renderWorldTerrain()
+        renderRelayWarden()
         renderHUD()
         renderPlayer()
         worldLayer.isHidden = game.state.runState == .title
@@ -823,6 +839,58 @@ public final class FlybyNighterScene: SKScene {
         }
         caveInlays.strokeColor = (glass ? ArcadeColor.glass : ArcadeColor.hullShadow).color
         caveInlays.path = inlays
+    }
+
+    private func renderWorldTerrain() {
+        let terrain = game.config.worldTerrain
+        if renderedWorldTerrain != terrain {
+            renderedWorldTerrain = terrain
+            worldSolidLayer.removeAllChildren()
+            let mask = CGMutablePath()
+            for solid in terrain?.solids ?? [] {
+                guard let first = solid.vertices.first else { continue }
+                let path = CGMutablePath()
+                path.move(to: Self.cgPoint(first))
+                for vertex in solid.vertices.dropFirst() { path.addLine(to: Self.cgPoint(vertex)) }
+                path.closeSubpath()
+                mask.addPath(path)
+                let surface = SKShapeNode(path: path)
+                surface.fillColor = ArcadeColor.structure.color
+                surface.strokeColor = ArcadeColor.reward.color
+                surface.lineWidth = 2
+                worldSolidLayer.addChild(surface)
+            }
+            worldTerrainMask = mask
+        }
+        guard terrain != nil,
+              let frame = game.config.routePath?.frame(at: game.state.routeProgress) else {
+            worldSolidLayer.isHidden = true
+            return
+        }
+        worldSolidLayer.isHidden = false
+        worldSolidLayer.position = CGPoint(x: CGFloat(-frame.origin.x), y: CGFloat(-frame.origin.y))
+        var translation = CGAffineTransform(translationX: worldSolidLayer.position.x, y: worldSolidLayer.position.y)
+        if let mask = worldTerrainMask?.copy(using: &translation) {
+            terrainMaterialLayer.render(material: .basaltRelay, width: flightSpace.width, height: flightSpace.height,
+                                        progress: frame.origin.x, verticalProgress: frame.origin.y, path: mask)
+        }
+    }
+
+    private func renderRelayWarden() {
+        guard let warden = game.relayWarden, warden.phase != .defeated else {
+            wardenCore.isHidden = true
+            wardenLane.isHidden = true
+            return
+        }
+        wardenCore.isHidden = false
+        wardenCore.fillColor = ArcadeColor.structure.color
+        wardenCore.strokeColor = (warden.phase == .vulnerable ? ArcadeColor.reward : ArcadeColor.hostile).color
+        wardenCore.lineWidth = warden.phase == .vulnerable ? 5 : 2
+        wardenLane.isHidden = warden.phase != .warning && warden.phase != .pulse
+        wardenLane.position = Self.cgPoint(RelayWardenArena.laneCenter(warden.lane))
+        wardenLane.strokeColor = ArcadeColor.hostile.color
+        wardenLane.fillColor = warden.phase == .pulse ? ArcadeColor.hostile.color : .clear
+        wardenLane.alpha = warden.phase == .pulse ? 0.75 : 0.5
     }
 
     private func renderHUD() {
@@ -921,7 +989,12 @@ public final class FlybyNighterScene: SKScene {
     private var titleGuideText: String {
         let legacy = highScoreStore.legacyBestScore(for: selectedRouteID)
         // Compact play screen; full developer help remains available in the guide.
-        let description = selectedRouteID == .neonRift ? "Into the industrial spine" : "Through fractured glass structures"
+        let description: String
+        switch selectedRouteID {
+        case .neonRift: description = "Into the industrial spine"
+        case .glassTide: description = "Through fractured glass structures"
+        case .emberRelay: description = "Up through the geothermal relay"
+        }
         return "\(description)\nBest (\(scoreWidthLabel)): \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "") + "\n\(playtestGuide.releaseIdentity.version)  /  \(playtestGuide.releaseIdentity.build)"
     }
 
@@ -933,7 +1006,22 @@ public final class FlybyNighterScene: SKScene {
         enemyNodes.reconcile(game.state.enemies.filter { $0.isActive && !$0.isRemoved },
                              id: { $0.id }, make: ArcadeEntityArt.enemy) { node, enemy in
             node.position = Self.cgPoint(enemy.position)
-            node.childNode(withName: "warning")?.isHidden = !enemy.isTelegraphing
+            let relayWarning = enemy.relayRole != nil && enemy.fireInterval != nil && enemy.fireCooldownRemaining <= 0.55
+            node.childNode(withName: "warning")?.isHidden = !(enemy.isTelegraphing || relayWarning)
+            if enemy.relayRole == .screenCarrier {
+                let shield: SKShapeNode
+                if let existing = node.childNode(withName: "relayShield") as? SKShapeNode {
+                    shield = existing
+                } else {
+                    shield = SKShapeNode(rectOf: CGSize(width: 4, height: CGFloat(enemy.collisionRadius * 2.5)))
+                    shield.name = "relayShield"
+                    shield.position.x = CGFloat(-enemy.collisionRadius - 4)
+                    shield.fillColor = ArcadeColor.reward.color
+                    shield.strokeColor = .clear
+                    node.addChild(shield)
+                }
+                shield.isHidden = !FlybyNighterGame.relayShieldIsActive(at: game.state.elapsedTime)
+            }
         }
     }
 

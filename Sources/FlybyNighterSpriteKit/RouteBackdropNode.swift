@@ -15,7 +15,8 @@ final class RouteBackdropNode: SKNode {
     private var layers: [(SKNode, Double)] { [(distant, 0.10), (middle, 0.31), (near, 0.65)] }
 
     func render(routeID: RouteID, routeProgress: Double, routeLength: Double,
-                sceneSize: CGSize, visible: Bool, reducedMotion: Bool = false, verticalTravel: Double = 0) {
+                sceneSize: CGSize, visible: Bool, reducedMotion: Bool = false, verticalTravel: Double = 0,
+                horizontalTravel: Double? = nil) {
         isHidden = !visible
         guard visible, sceneSize.width > 0, sceneSize.height > 0 else { return }
         let style = ArcadeEnvironmentStyle(routeID: routeID)
@@ -23,7 +24,7 @@ final class RouteBackdropNode: SKNode {
             rebuild(style: style, size: sceneSize)
         }
         for (layer, speed) in layers {
-            layer.position.x = CGFloat(style.offset(progress: routeProgress, speed: speed, reducedMotion: reducedMotion))
+            layer.position.x = CGFloat(style.offset(progress: horizontalTravel ?? routeProgress, speed: speed, reducedMotion: reducedMotion))
             layer.position.y = CGFloat(reducedMotion ? 0 : -verticalTravel * speed * 0.12)
         }
         let fraction = routeLength > 0 ? min(1, max(0, routeProgress / routeLength)) : 0
@@ -52,7 +53,7 @@ final class RouteBackdropNode: SKNode {
             let origin = CGFloat(i) * w
             let h = size.height
             distant.addChild(distantModule(style: style, variant: variant, x: origin, w: w, h: h))
-            middle.addChild(style.routeID == .neonRift
+            middle.addChild(style.routeID != .glassTide
                 ? industrialModule(variant: variant, x: origin, w: w, h: h)
                 : glassModule(variant: variant, x: origin, w: w, h: h))
             near.addChild(edgeModule(style: style, variant: variant, x: origin, w: w, h: h))

@@ -4,7 +4,7 @@ import XCTest
 final class M11RouteGeometryTests: XCTestCase {
     func testAuthoredProfilesAreDistinctCoverEveryViewportAndKeepSpawnsClear() throws {
         XCTAssertNotEqual(M11Routes.profile(for: .neonRift), M11Routes.profile(for: .glassTide))
-        for route in RouteID.allCases {
+        for route in [RouteID.neonRift, .glassTide] {
             for space in FlightSpace.allCases {
                 let config = M11Routes.configuration(for: route, flightSpace: space)
                 let cave = try XCTUnwrap(config.caveProfile)
@@ -35,8 +35,8 @@ final class M11RouteGeometryTests: XCTestCase {
     }
 
     func testRoutesDemandRepeatedClimbsAndDescentsThroughLayeredCorridors() throws {
-        for route in RouteID.allCases {
-            let cave = M11Routes.profile(for: route)
+        for route in [RouteID.neonRift, .glassTide] {
+            let cave = try XCTUnwrap(M11Routes.profile(for: route))
             let sections = cave.sections
             var climbs = 0
             var descents = 0
@@ -62,7 +62,7 @@ final class M11RouteGeometryTests: XCTestCase {
     /// Combat witnesses are separate and do not remove production content.
     func testEveryGeometryRequiresAndAllowsRealVerticalNavigation() throws {
         let tick = FixedStepDriver.tick
-        for route in RouteID.allCases {
+        for route in [RouteID.neonRift, .glassTide] {
             for space in FlightSpace.allCases {
                 var config = M11Routes.configuration(for: route, flightSpace: space)
                 let cave = try XCTUnwrap(config.caveProfile)

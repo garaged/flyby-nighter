@@ -166,6 +166,12 @@ public struct ProjectileState: Equatable, Identifiable, Sendable {
     }
 }
 
+public enum RelayEnemyRole: Equatable, Sendable {
+    case wallSentry
+    case shaftAmbusher
+    case screenCarrier
+}
+
 public struct EnemyState: Equatable, Identifiable, Sendable {
     public var id: Int
     public var kind: EnemyKind
@@ -180,6 +186,7 @@ public struct EnemyState: Equatable, Identifiable, Sendable {
     public var fireInterval: TimeInterval?
     public var approachWarningRemaining: TimeInterval
     public var removalReason: EnemyRemovalReason?
+    public var relayRole: RelayEnemyRole? = nil
 
     public init(
         id: Int,
@@ -414,6 +421,11 @@ public struct GameConfig: Equatable, Sendable {
     public var encounterStarts: [Double]
     /// Optional world-space terrain; legacy routes remain unaffected when nil.
     public var caveProfile: CaveProfile?
+    /// Experimental path-based movement; content, projectiles and rendering
+    /// must be integrated before exposing a path-based route to players.
+    public var routePath: RoutePath? = nil
+    public var worldTerrain: WorldTerrain? = nil
+    public var relayWardenProgress: Double? = nil
     /// Authoritative run viewport; legacy and synthetic configurations default to compact.
     public var flightSpace: FlightSpace = .compact
 
@@ -558,6 +570,7 @@ public enum GameEvent: Equatable, Sendable {
 
 public struct FlybyNighterGame: Equatable, Sendable {
     public private(set) var state: GameState
+    public private(set) var relayWarden: RelayWarden? = nil
     public var config: GameConfig
 
     public init(config: GameConfig = .m0) {
@@ -567,6 +580,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
 
     public mutating func startRun() -> [GameEvent] {
         state = .freshRun(config: config)
+        relayWarden = nil
         return [.runStarted]
     }
 
@@ -579,8 +593,16 @@ public struct FlybyNighterGame: Equatable, Sendable {
     /// Only never-spawned content is repositioned to the new entry edge.
     @discardableResult
     public mutating func resizeFlightSpace(to space: FlightSpace, route: RouteID) -> Bool {
-        guard state.runState == .playing, config.caveProfile != nil,
-              space != config.flightSpace else { return false }
+        guard state.runState == .playing, space != config.flightSpace else { return false }
+        if usesWorldPath {
+            var bounds = config.playableBounds
+            bounds.maxX += space.width - config.flightSpace.width
+            guard bounds.maxX >= bounds.minX, bounds.clamp(state.player.position) == state.player.position else { return false }
+            config.flightSpace = space
+            config.playableBounds = bounds
+            return true
+        }
+        guard config.caveProfile != nil else { return false }
         let next = M11Routes.configuration(for: route, flightSpace: space)
         guard next.caveProfile == config.caveProfile,
               next.playableBounds.clamp(state.player.position) == state.player.position else { return false }
@@ -620,10 +642,17 @@ public struct FlybyNighterGame: Equatable, Sendable {
         let previousPlayer = state.player.position
         let previousProgress = state.routeProgress
         let previousEnemies = state.enemies.map(\.position)
+        let previouslyActiveEnemies = usesWorldPath ? state.enemies.map(\.isActive) : []
         applyMovement(deltaTime: deltaTime, movement: input.movement)
         state.routeProgress = Swift.min(config.routeLength, state.routeProgress + config.routeSpeed * deltaTime)
+        if let gate = config.relayWardenProgress, relayWarden?.phase != .defeated {
+            state.routeProgress = min(state.routeProgress, gate)
+        }
         events.append(contentsOf: resolveTerrainMovement(previousPlayer: previousPlayer, previousProgress: previousProgress))
         guard state.runState == .playing else { return events }
+        events.append(contentsOf: advanceRelayWarden(deltaTime: deltaTime))
+        guard state.runState == .playing else { return events }
+        rebaseWorldContent(from: previousProgress, to: state.routeProgress)
         updateEncounter()
         events.append(contentsOf: spawnContent())
         advanceWorldContent(deltaTime: deltaTime, routeAdvance: state.routeProgress - previousProgress)
@@ -635,8 +664,8 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
 
         advanceProjectiles(deltaTime: deltaTime)
-        events.append(contentsOf: resolveCollisions(deltaTime: deltaTime, previousPlayer: previousPlayer, previousEnemies: previousEnemies, previousProgress: previousProgress, firstNewProjectileID: firstNewProjectileID))
-        if config.caveProfile != nil { cullProjectiles() }
+        events.append(contentsOf: resolveCollisions(deltaTime: deltaTime, previousPlayer: previousPlayer, previousEnemies: previousEnemies, previousProgress: previousProgress, firstNewProjectileID: firstNewProjectileID, previouslyActiveEnemies: previouslyActiveEnemies))
+        if config.caveProfile != nil || usesWorldPath { cullProjectiles() }
 
         if state.routeProgress >= config.routeLength, state.runState == .playing {
             state.runState = .completed
@@ -721,6 +750,21 @@ public struct FlybyNighterGame: Equatable, Sendable {
         state.score = state.scoreBreakdown.total
     }
 
+    private mutating func advanceRelayWarden(deltaTime: TimeInterval) -> [GameEvent] {
+        guard let gate = config.relayWardenProgress, state.routeProgress >= gate else { return [] }
+        guard var warden = relayWarden else {
+            relayWarden = RelayWarden(health: 12)
+            return []
+        }
+        warden.advance(deltaTime)
+        relayWarden = warden
+        if warden.phase == .pulse,
+           RelayWardenArena.contains(player: state.player.position, radius: config.playerCollisionRadius, lane: warden.lane) {
+            return applyDamage(from: .pulseGate)
+        }
+        return []
+    }
+
     private mutating func advanceTimers(deltaTime: TimeInterval) -> [GameEvent] {
         var events: [GameEvent] = []
 
@@ -749,14 +793,43 @@ public struct FlybyNighterGame: Equatable, Sendable {
         state.player.position = config.playableBounds.clamp(nextPosition)
     }
 
+    /// Converts the accepted horizontal viewport frame to world coordinates.
+    /// All terrain consumers use this seam; the legacy mapping stays exact.
+    private func worldPosition(_ local: Vector2, at progress: Double) -> Vector2 {
+        Vector2(x: progress + local.x, y: local.y)
+    }
+
     /// Bridges screen-relative player positions into the authored route frame.
     /// On contact, stop both the scroll and the player's requested movement at
     /// the same time fraction. This keeps the ship inside its control bounds
     /// and leaves room to steer away before forward scrolling resumes.
     private mutating func resolveTerrainMovement(previousPlayer: Vector2, previousProgress: Double) -> [GameEvent] {
+        if let path = config.routePath, let terrain = config.worldTerrain {
+            let fraction: Double
+            do {
+                guard let hit = try terrain.firstContact(along: path, from: previousProgress,
+                    through: state.routeProgress, localStart: previousPlayer,
+                    localEnd: state.player.position, radius: config.playerCollisionRadius) else { return [] }
+                let movement = hypot(state.player.position.x - previousPlayer.x,
+                                     state.player.position.y - previousPlayer.y)
+                let distance = state.routeProgress - previousProgress + movement
+                fraction = max(0, hit - (distance > 0 ? 0.01 / distance : 0))
+            } catch {
+                // Invalid geometry or arithmetic must not silently permit passage.
+                state.routeProgress = previousProgress
+                state.player.position = previousPlayer
+                return []
+            }
+            let attempted = state.player.position
+            state.routeProgress = previousProgress + (state.routeProgress - previousProgress) * fraction
+            state.player.position = Vector2(
+                x: previousPlayer.x + (attempted.x - previousPlayer.x) * fraction,
+                y: previousPlayer.y + (attempted.y - previousPlayer.y) * fraction)
+            return applyDamage(from: .terrain)
+        }
         guard let cave = config.caveProfile else { return [] }
-        let start = Vector2(x: previousProgress + previousPlayer.x, y: previousPlayer.y)
-        let end = Vector2(x: state.routeProgress + state.player.position.x, y: state.player.position.y)
+        let start = worldPosition(previousPlayer, at: previousProgress)
+        let end = worldPosition(state.player.position, at: state.routeProgress)
         guard cave.opening(at: start.x) != nil, cave.opening(at: end.x) != nil else {
             state.routeProgress = previousProgress
             state.player.position = previousPlayer
@@ -806,6 +879,39 @@ public struct FlybyNighterGame: Equatable, Sendable {
         return events
     }
 
+    private var usesWorldPath: Bool { config.routePath != nil && config.worldTerrain != nil }
+
+    private func pathCameraOrigin(at progress: Double) -> Vector2? {
+        guard usesWorldPath else { return nil }
+        return config.routePath?.frame(at: progress)?.origin
+    }
+
+    /// Active positions are held in the logical viewport. Preserve their
+    /// world positions while the path-following camera moves, including turns.
+    /// Pending authored content is already expressed in its spawn viewport.
+    private mutating func rebaseWorldContent(from previous: Double, to current: Double) {
+        guard let oldOrigin = pathCameraOrigin(at: previous),
+              let newOrigin = pathCameraOrigin(at: current) else { return }
+        let dx = newOrigin.x - oldOrigin.x
+        let dy = newOrigin.y - oldOrigin.y
+        for i in state.projectiles.indices {
+            state.projectiles[i].position.x -= dx
+            state.projectiles[i].position.y -= dy
+        }
+        for i in state.enemies.indices where state.enemies[i].isActive && !state.enemies[i].isRemoved {
+            state.enemies[i].position.x -= dx
+            state.enemies[i].position.y -= dy
+        }
+        for i in state.gifts.indices where state.gifts[i].isActive && !state.gifts[i].isCollected && !state.gifts[i].isExpired {
+            state.gifts[i].position.x -= dx
+            state.gifts[i].position.y -= dy
+        }
+        for i in state.obstacles.indices where state.obstacles[i].isActive && !state.obstacles[i].isExpired {
+            state.obstacles[i].position.x -= dx
+            state.obstacles[i].position.y -= dy
+        }
+    }
+
     private mutating func advanceWorldContent(deltaTime: TimeInterval, routeAdvance: Double) {
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
             if state.enemies[index].approachWarningRemaining > 0 {
@@ -817,7 +923,9 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
 
         for index in state.gifts.indices where state.gifts[index].isActive && !state.gifts[index].isCollected && !state.gifts[index].isExpired {
-            state.gifts[index].position.x -= config.caveProfile == nil ? config.routeSpeed * deltaTime : routeAdvance
+            if config.routePath == nil || config.worldTerrain == nil {
+                state.gifts[index].position.x -= config.caveProfile == nil ? config.routeSpeed * deltaTime : routeAdvance
+            }
         }
 
         for index in state.obstacles.indices where state.obstacles[index].isActive {
@@ -825,6 +933,10 @@ public struct FlybyNighterGame: Equatable, Sendable {
             state.obstacles[index].position.y += state.obstacles[index].velocity.y * deltaTime
         }
 
+        if usesWorldPath {
+            retireUnreachableWorldContent()
+            return
+        }
         let minimumX = config.playableBounds.minX - config.offscreenProjectilePadding
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
             if state.enemies[index].position.x < minimumX {
@@ -852,18 +964,70 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
     }
 
+    /// Cull stationary content only when no future viewport can reach it.
+    /// The conservative union includes return bends and the current camera.
+    private mutating func retireUnreachableWorldContent() {
+        guard let path = config.routePath,
+              let frames = path.frames(from: state.routeProgress, through: path.length),
+              let origin = frames.first?.origin else { return }
+        var minX = 0.0, maxX = 0.0, minY = 0.0, maxY = 0.0
+        for frame in frames {
+            let x = frame.origin.x - origin.x, y = frame.origin.y - origin.y
+            minX = min(minX, x)
+            maxX = max(maxX, x)
+            minY = min(minY, y)
+            maxY = max(maxY, y)
+        }
+        guard let reachable = WorldViewport(origin: Vector2(x: minX, y: minY),
+            size: Vector2(x: maxX - minX + config.flightSpace.width,
+                          y: maxY - minY + config.flightSpace.height)) else { return }
+        let padding = config.offscreenProjectilePadding
+        for i in state.enemies.indices {
+            let enemy = state.enemies[i]
+            if enemy.isActive && !enemy.isRemoved && enemy.velocity == Vector2(),
+               !reachable.intersects(center: enemy.position, radius: enemy.collisionRadius, padding: padding) {
+                state.enemies[i].isRemoved = true
+                state.enemies[i].removalReason = .escaped
+            }
+        }
+        for i in state.gifts.indices {
+            let gift = state.gifts[i]
+            if gift.isActive && !gift.isCollected && !gift.isExpired,
+               !reachable.intersects(center: gift.position, radius: gift.collisionRadius, padding: padding) {
+                state.gifts[i].isExpired = true
+                state.gifts[i].isActive = false
+            }
+        }
+        for i in state.obstacles.indices {
+            let obstacle = state.obstacles[i]
+            if obstacle.isActive && obstacle.velocity == Vector2(),
+               !reachable.intersects(center: obstacle.position,
+                    radius: hypot(obstacle.collisionBox.halfWidth, obstacle.collisionBox.halfHeight), padding: padding) {
+                state.obstacles[i].isExpired = true
+                state.obstacles[i].isActive = false
+            }
+        }
+    }
+
     private mutating func fireEnemies(deltaTime: TimeInterval) -> [GameEvent] {
         var events: [GameEvent] = []
 
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
-            if !config.encounterStarts.isEmpty {
+            if !config.encounterStarts.isEmpty || usesWorldPath {
                 let position = state.enemies[index].position
                 guard position.x >= 0, position.x <= config.flightSpace.width, position.y >= 0, position.y <= config.flightSpace.height else { continue }
             }
             // An enemy cannot spawn a projectile from solid or unknown terrain.
+            if let terrain = config.worldTerrain, let path = config.routePath {
+                guard let frame = path.frame(at: state.routeProgress) else { continue }
+                let local = state.enemies[index].position
+                let world = Vector2(x: frame.origin.x + local.x, y: frame.origin.y + local.y)
+                guard world.x.isFinite, world.y.isFinite, !terrain.contains(world),
+                      terrain.firstContact(from: world, to: world, radius: 5) == nil else { continue }
+            }
             if let cave = config.caveProfile {
                 let p = state.enemies[index].position
-                let world = Vector2(x: state.routeProgress + p.x, y: p.y)
+                let world = worldPosition(p, at: state.routeProgress)
                 guard let opening = cave.opening(at: world.x),
                       world.y > opening.floor, world.y < opening.ceiling,
                       cave.firstContact(from: world, to: world, radius: 5) == nil else { continue }
@@ -875,6 +1039,13 @@ public struct FlybyNighterGame: Equatable, Sendable {
             state.enemies[index].fireCooldownRemaining = fireInterval
             let projectile = makeEnemyProjectile(from: state.enemies[index])
             state.projectiles.append(projectile)
+            if state.enemies[index].relayRole == .shaftAmbusher {
+                var second = projectile
+                second.id = state.nextProjectileID
+                state.nextProjectileID += 1
+                second.velocity.y += config.enemyBulletSpeed * 0.22
+                state.projectiles.append(second)
+            }
             events.append(.enemyFired(enemyID: state.enemies[index].id))
         }
 
@@ -944,10 +1115,17 @@ public struct FlybyNighterGame: Equatable, Sendable {
             state.projectiles[index].position.y += state.projectiles[index].velocity.y * deltaTime
         }
 
-        if config.caveProfile == nil { cullProjectiles() }
+        if config.caveProfile == nil && !usesWorldPath { cullProjectiles() }
     }
 
     private mutating func cullProjectiles() {
+        if usesWorldPath, let viewport = WorldViewport(origin: Vector2(), size: config.flightSpace.size) {
+            let padding = config.offscreenProjectilePadding
+            state.projectiles.removeAll {
+                !viewport.intersects(center: $0.position, radius: $0.collisionRadius, padding: padding)
+            }
+            return
+        }
         let maxVisibleX = config.playableBounds.maxX + config.offscreenProjectilePadding
         let minVisibleX = config.playableBounds.minX - config.offscreenProjectilePadding
         let maxVisibleY = config.playableBounds.maxY + config.offscreenProjectilePadding
@@ -961,13 +1139,14 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
     }
 
-    private mutating func resolveCollisions(deltaTime: TimeInterval, previousPlayer: Vector2, previousEnemies: [Vector2], previousProgress: Double, firstNewProjectileID: Int) -> [GameEvent] {
+    private mutating func resolveCollisions(deltaTime: TimeInterval, previousPlayer: Vector2, previousEnemies: [Vector2], previousProgress: Double, firstNewProjectileID: Int, previouslyActiveEnemies: [Bool]) -> [GameEvent] {
         guard state.runState == .playing else { return [] }
 
         var events: [GameEvent] = []
-        if config.caveProfile != nil {
+        if config.caveProfile != nil || usesWorldPath {
             events.append(contentsOf: resolveTerrainProjectiles(deltaTime: deltaTime, previousPlayer: previousPlayer,
-                previousEnemies: previousEnemies, previousProgress: previousProgress, firstNewProjectileID: firstNewProjectileID))
+                previousEnemies: previousEnemies, previousProgress: previousProgress, firstNewProjectileID: firstNewProjectileID,
+                previouslyActiveEnemies: previouslyActiveEnemies))
         } else {
             events.append(contentsOf: resolvePlayerProjectileHits(deltaTime: deltaTime, previousEnemies: previousEnemies, firstNewProjectileID: firstNewProjectileID))
             guard state.runState == .playing else { return events }
@@ -985,27 +1164,48 @@ public struct FlybyNighterGame: Equatable, Sendable {
     /// Terrain-enabled projectiles resolve earliest physical contact; terrain
     /// wins ties. Legacy hit ordering is retained for configurations without caves.
     private mutating func resolveTerrainProjectiles(deltaTime: TimeInterval, previousPlayer: Vector2,
-            previousEnemies: [Vector2], previousProgress: Double, firstNewProjectileID: Int) -> [GameEvent] {
-        guard let cave = config.caveProfile else { return [] }
+            previousEnemies: [Vector2], previousProgress: Double, firstNewProjectileID: Int,
+            previouslyActiveEnemies: [Bool]) -> [GameEvent] {
+        let camera = pathCameraOrigin(at: state.routeProgress)
+        let priorCamera = pathCameraOrigin(at: previousProgress)
+        let cave = config.caveProfile
+        let terrain = camera == nil ? nil : config.worldTerrain
+        func previousInCurrentViewport(_ local: Vector2) -> Vector2 {
+            guard let camera, let priorCamera else { return local }
+            return Vector2(x: local.x + priorCamera.x - camera.x,
+                           y: local.y + priorCamera.y - camera.y)
+        }
         var events: [GameEvent] = []
         var removed = Set<Int>()
-        for projectile in state.projectiles {
+        for projectile in state.projectiles where !removed.contains(projectile.id) {
             let isNew = projectile.id >= firstNewProjectileID
             let start = Vector2(x: projectile.position.x - projectile.velocity.x * deltaTime,
                                 y: projectile.position.y - projectile.velocity.y * deltaTime)
-            let worldStart = Vector2(x: start.x + (isNew ? state.routeProgress : previousProgress), y: start.y)
-            let worldEnd = Vector2(x: projectile.position.x + state.routeProgress, y: projectile.position.y)
-            guard cave.containsPoint(worldStart) else {
-                removed.insert(projectile.id)
-                continue
+            let wall: Double?
+            if let terrain, let camera {
+                // Existing shots were rebased before this tick's velocity was applied.
+                // Both endpoints now use the current viewport's world origin.
+                let worldStart = Vector2(x: start.x + camera.x, y: start.y + camera.y)
+                let worldEnd = Vector2(x: projectile.position.x + camera.x, y: projectile.position.y + camera.y)
+                wall = terrain.firstContact(from: worldStart, to: worldEnd, radius: projectile.collisionRadius)?.fraction
+            } else if let cave {
+                let worldStart = worldPosition(start, at: isNew ? state.routeProgress : previousProgress)
+                let worldEnd = worldPosition(projectile.position, at: state.routeProgress)
+                guard cave.containsPoint(worldStart) else {
+                    removed.insert(projectile.id)
+                    continue
+                }
+                wall = cave.firstContact(from: worldStart, to: worldEnd, radius: projectile.collisionRadius)?.fraction
+            } else {
+                wall = nil
             }
-            let wall = cave.firstContact(from: worldStart, to: worldEnd, radius: projectile.collisionRadius)?.fraction
             var earliest: Double?
             var enemyIndex: Int?
             if projectile.owner == .player {
                 for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
                     let enemy = state.enemies[index]
-                    let before = isNew ? enemy.position : previousEnemies[index]
+                    let justSpawned = terrain != nil && !previouslyActiveEnemies[index]
+                    let before = isNew || justSpawned ? enemy.position : previousInCurrentViewport(previousEnemies[index])
                     if let hit = Self.sweptHitFraction(from: start, to: projectile.position,
                             targetFrom: before, targetTo: enemy.position,
                             radius: projectile.collisionRadius + enemy.collisionRadius),
@@ -1016,14 +1216,30 @@ public struct FlybyNighterGame: Equatable, Sendable {
                 }
             } else {
                 earliest = Self.sweptHitFraction(from: start, to: projectile.position,
-                    targetFrom: isNew ? state.player.position : previousPlayer, targetTo: state.player.position,
+                    targetFrom: isNew ? state.player.position : previousInCurrentViewport(previousPlayer), targetTo: state.player.position,
                     radius: projectile.collisionRadius + config.playerCollisionRadius)
+            }
+            if projectile.owner == .player, let warden = relayWarden, warden.phase != .defeated,
+               let core = Self.sweptHitFraction(from: start, to: projectile.position,
+                   targetFrom: RelayWardenArena.core, targetTo: RelayWardenArena.core,
+                   radius: projectile.collisionRadius + RelayWardenArena.coreRadius),
+               (wall == nil || core < wall!), (earliest == nil || core < earliest!) {
+                removed.insert(projectile.id)
+                _ = relayWarden?.hit()
+                if relayWarden?.phase == .defeated {
+                    for shot in state.projectiles where shot.owner == .enemy { removed.insert(shot.id) }
+                    awardEnemy(encounter: nil)
+                }
+                continue
             }
             if let wall = wall, earliest == nil || wall <= earliest! {
                 removed.insert(projectile.id)
             } else if earliest != nil {
                 removed.insert(projectile.id)
                 if let index = enemyIndex {
+                    if state.enemies[index].relayRole == .screenCarrier,
+                       Self.relayShieldIsActive(at: state.elapsedTime),
+                       projectile.velocity.x > abs(projectile.velocity.y) { continue }
                     state.enemies[index].hp -= projectile.damage
                     if state.enemies[index].hp <= 0 {
                         state.enemies[index].isRemoved = true
@@ -1039,6 +1255,10 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
         state.projectiles.removeAll { removed.contains($0.id) }
         return events
+    }
+
+    public static func relayShieldIsActive(at time: TimeInterval) -> Bool {
+        time.truncatingRemainder(dividingBy: 2.5) < 1.1
     }
 
     private static func sweptHitFraction(from start: Vector2, to end: Vector2,
@@ -1112,10 +1332,15 @@ public struct FlybyNighterGame: Equatable, Sendable {
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
             let enemy = state.enemies[index]
             if let cave = config.caveProfile {
-                let p = Vector2(x: state.routeProgress + state.player.position.x, y: state.player.position.y)
-                let e = Vector2(x: state.routeProgress + enemy.position.x, y: enemy.position.y)
+                let p = worldPosition(state.player.position, at: state.routeProgress)
+                let e = worldPosition(enemy.position, at: state.routeProgress)
                 // Solid terrain occludes body contact as well as projectiles.
                 guard cave.containsPoint(e), cave.firstContact(from: p, to: e, radius: 0) == nil else { continue }
+            }
+            if let terrain = config.worldTerrain, let origin = pathCameraOrigin(at: state.routeProgress) {
+                let p = Vector2(x: origin.x + state.player.position.x, y: origin.y + state.player.position.y)
+                let e = Vector2(x: origin.x + enemy.position.x, y: origin.y + enemy.position.y)
+                guard !terrain.contains(e), terrain.firstContact(from: p, to: e, radius: 0) == nil else { continue }
             }
             let radius = enemy.collisionRadius + config.playerCollisionRadius
             let hitPlayer = config.encounterStarts.isEmpty

@@ -1,6 +1,6 @@
 # M11 — Immersive arcade experience
 
-Status: Navigation, presentation, audio and capability contracts accepted by owner on 2026-11-30. M10 merged at 1817cb4efc214bc92412436b346ee2f325fdb5a0. Boss attack details remain a later product decision under SPEC-0054.
+Status: M11 foundation qualitatively accepted and merged through PR #11. See closure note and validation for evidence limits. Boss details remain Proposed under SPEC-0054 for M11-C.
 
 ## Intent and order
 
@@ -36,3 +36,8 @@ No final production soundtrack (M14; original interim note-level music is now in
 ## December 4 owner-directed presentation refinement
 
 Owner accepted the previous title, rotation, navigation and audio-session corrections and requested actual attractive main-screen music, simpler gameplay music and route-specific obstacle textures. Amend SPEC-0052/R6 and SPEC-0049/R6; both are presentation-only, with no new route mechanics. Original title/route/outcome compositions replace the drone in the playback path. Neon Rift uses armored depot panels; Glass Tide uses fractured crystalline stone. No external service, copied assets or new license dependencies. Final richer soundtrack production remains M14. Physical music, readability and performance acceptance plus both exact-head CI workflows required before closure. SPEC-0054 remains Proposed; non-horizontal routes future design.
+
+
+## Foundation closure and next content slice
+
+M11-A/B foundation was qualitatively accepted by the owner and merged in PR #11 at `a22ce8006f4470a07411bf2495036de116819fbd`. Exact candidate `a092514b27c2138045ffe60d41068319eda4a96e` passed both workflows; individual physical-device results not supplied remain unverified. Preserve the historical handoff and results in [M11 validation](../../implementation/M11-validation.md). Additional content and multidirectional flight are the separate [M11-C proposal](M11C-content-expansion.md); SPEC-0054 remains Proposed pending detailed product approval.

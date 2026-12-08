@@ -6,7 +6,7 @@ import XCTest
 /// health, content, terrain, timing, score or power rules.
 final class M11RouteCompletionTests: XCTestCase {
     func testBothProductionRoutesHaveRepeatableWitnessesAtEveryFlightWidth() throws {
-        for route in RouteID.allCases {
+        for route in [RouteID.neonRift, .glassTide] {
             for space in FlightSpace.allCases {
                 let config = M11Routes.configuration(for: route, flightSpace: space)
                 let context = "\(route.rawValue)/\(space.rawValue)"
