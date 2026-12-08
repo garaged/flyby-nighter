@@ -47,6 +47,8 @@ public final class FlybyNighterScene: SKScene {
     private let caveIslands = SKShapeNode()
     private let caveInlays = SKShapeNode()
     private let worldSolidLayer = SKNode()
+    private let wardenCore = SKShapeNode(circleOfRadius: CGFloat(RelayWardenArena.coreRadius))
+    private let wardenLane = SKShapeNode(rectOf: CGSize(width: CGFloat(RelayWardenArena.laneHalfWidth * 2), height: CGFloat(RelayWardenArena.laneHalfHeight * 2)))
     private var renderedWorldTerrain: WorldTerrain?
     private let terrainMaterialLayer = TerrainMaterialLayer()
     private let obstacleLayer = SKNode()
@@ -397,6 +399,11 @@ public final class FlybyNighterScene: SKScene {
         }
         worldSolidLayer.zPosition = 4.5
         worldLayer.addChild(worldSolidLayer)
+        wardenCore.position = Self.cgPoint(RelayWardenArena.core)
+        wardenCore.zPosition = 3
+        wardenLane.zPosition = 2
+        worldLayer.addChild(wardenLane)
+        worldLayer.addChild(wardenCore)
         terrainMaterialLayer.zPosition = 4.55
         terrainMaterialLayer.alpha = 0.88
         worldLayer.addChild(terrainMaterialLayer)
@@ -752,6 +759,7 @@ public final class FlybyNighterScene: SKScene {
         )
         renderCave()
         renderWorldTerrain()
+        renderRelayWarden()
         renderHUD()
         renderPlayer()
         worldLayer.isHidden = game.state.runState == .title
@@ -855,6 +863,23 @@ public final class FlybyNighterScene: SKScene {
         }
         worldSolidLayer.isHidden = false
         worldSolidLayer.position = CGPoint(x: CGFloat(-frame.origin.x), y: CGFloat(-frame.origin.y))
+    }
+
+    private func renderRelayWarden() {
+        guard let warden = game.relayWarden, warden.phase != .defeated else {
+            wardenCore.isHidden = true
+            wardenLane.isHidden = true
+            return
+        }
+        wardenCore.isHidden = false
+        wardenCore.fillColor = ArcadeColor.structure.color
+        wardenCore.strokeColor = (warden.phase == .vulnerable ? ArcadeColor.reward : ArcadeColor.hostile).color
+        wardenCore.lineWidth = warden.phase == .vulnerable ? 5 : 2
+        wardenLane.isHidden = warden.phase != .warning && warden.phase != .pulse
+        wardenLane.position = Self.cgPoint(RelayWardenArena.laneCenter(warden.lane))
+        wardenLane.strokeColor = ArcadeColor.hostile.color
+        wardenLane.fillColor = warden.phase == .pulse ? ArcadeColor.hostile.color : .clear
+        wardenLane.alpha = warden.phase == .pulse ? 0.75 : 0.5
     }
 
     private func renderHUD() {

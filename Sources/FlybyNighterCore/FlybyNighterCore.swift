@@ -414,9 +414,11 @@ public struct GameConfig: Equatable, Sendable {
     public var encounterStarts: [Double]
     /// Optional world-space terrain; legacy routes remain unaffected when nil.
     public var caveProfile: CaveProfile?
-    /// Optional path-based flight geometry for multidirectional routes.
+    /// Experimental path-based movement; content, projectiles and rendering
+    /// must be integrated before exposing a path-based route to players.
     public var routePath: RoutePath? = nil
     public var worldTerrain: WorldTerrain? = nil
+    public var relayWardenProgress: Double? = nil
     /// Authoritative run viewport; legacy and synthetic configurations default to compact.
     public var flightSpace: FlightSpace = .compact
 
@@ -561,6 +563,7 @@ public enum GameEvent: Equatable, Sendable {
 
 public struct FlybyNighterGame: Equatable, Sendable {
     public private(set) var state: GameState
+    public private(set) var relayWarden: RelayWarden? = nil
     public var config: GameConfig
 
     public init(config: GameConfig = .m0) {
@@ -570,6 +573,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
 
     public mutating func startRun() -> [GameEvent] {
         state = .freshRun(config: config)
+        relayWarden = nil
         return [.runStarted]
     }
 
@@ -634,7 +638,12 @@ public struct FlybyNighterGame: Equatable, Sendable {
         let previouslyActiveEnemies = usesWorldPath ? state.enemies.map(\.isActive) : []
         applyMovement(deltaTime: deltaTime, movement: input.movement)
         state.routeProgress = Swift.min(config.routeLength, state.routeProgress + config.routeSpeed * deltaTime)
+        if let gate = config.relayWardenProgress, relayWarden?.phase != .defeated {
+            state.routeProgress = min(state.routeProgress, gate)
+        }
         events.append(contentsOf: resolveTerrainMovement(previousPlayer: previousPlayer, previousProgress: previousProgress))
+        guard state.runState == .playing else { return events }
+        events.append(contentsOf: advanceRelayWarden(deltaTime: deltaTime))
         guard state.runState == .playing else { return events }
         rebaseWorldContent(from: previousProgress, to: state.routeProgress)
         updateEncounter()
@@ -732,6 +741,21 @@ public struct FlybyNighterGame: Equatable, Sendable {
     private mutating func awardGift() {
         state.scoreBreakdown.giftPoints = ScoreBreakdown.add(state.scoreBreakdown.giftPoints, config.giftScore)
         state.score = state.scoreBreakdown.total
+    }
+
+    private mutating func advanceRelayWarden(deltaTime: TimeInterval) -> [GameEvent] {
+        guard let gate = config.relayWardenProgress, state.routeProgress >= gate else { return [] }
+        guard var warden = relayWarden else {
+            relayWarden = RelayWarden()
+            return []
+        }
+        warden.advance(deltaTime)
+        relayWarden = warden
+        if warden.phase == .pulse,
+           RelayWardenArena.contains(player: state.player.position, radius: config.playerCollisionRadius, lane: warden.lane) {
+            return applyDamage(from: .pulseGate)
+        }
+        return []
     }
 
     private mutating func advanceTimers(deltaTime: TimeInterval) -> [GameEvent] {
@@ -1091,7 +1115,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
         var events: [GameEvent] = []
         var removed = Set<Int>()
-        for projectile in state.projectiles {
+        for projectile in state.projectiles where !removed.contains(projectile.id) {
             let isNew = projectile.id >= firstNewProjectileID
             let start = Vector2(x: projectile.position.x - projectile.velocity.x * deltaTime,
                                 y: projectile.position.y - projectile.velocity.y * deltaTime)
@@ -1132,6 +1156,19 @@ public struct FlybyNighterGame: Equatable, Sendable {
                 earliest = Self.sweptHitFraction(from: start, to: projectile.position,
                     targetFrom: isNew ? state.player.position : previousInCurrentViewport(previousPlayer), targetTo: state.player.position,
                     radius: projectile.collisionRadius + config.playerCollisionRadius)
+            }
+            if projectile.owner == .player, let warden = relayWarden, warden.phase != .defeated,
+               let core = Self.sweptHitFraction(from: start, to: projectile.position,
+                   targetFrom: RelayWardenArena.core, targetTo: RelayWardenArena.core,
+                   radius: projectile.collisionRadius + RelayWardenArena.coreRadius),
+               (wall == nil || core < wall!), (earliest == nil || core < earliest!) {
+                removed.insert(projectile.id)
+                _ = relayWarden?.hit()
+                if relayWarden?.phase == .defeated {
+                    for shot in state.projectiles where shot.owner == .enemy { removed.insert(shot.id) }
+                    awardEnemy(encounter: nil)
+                }
+                continue
             }
             if let wall = wall, earliest == nil || wall <= earliest! {
                 removed.insert(projectile.id)
