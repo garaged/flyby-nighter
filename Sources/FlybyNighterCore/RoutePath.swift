@@ -85,19 +85,18 @@ public struct RoutePath: Equatable, Sendable {
         self.length = distance
     }
 
+    /// Progress values at every crossed seam, including both endpoints.
+    public func breakpoints(from start: Double, through end: Double) -> [Double]? {
+        guard start.isFinite, end.isFinite, start >= 0, start <= end, end <= length else { return nil }
+        if start == end { return [start] }
+        return [start] + distances.dropFirst().dropLast().filter { $0 > start && $0 < end } + [end]
+    }
+
     /// Samples each crossed seam in travel order. Swept collision must use
     /// these subsegments: a straight chord across a turn can cut through walls.
     public func frames(from start: Double, through end: Double) -> [RouteFrame]? {
-        guard start.isFinite, end.isFinite, start >= 0, start <= end, end <= length,
-              let first = frame(at: start), let last = frame(at: end) else { return nil }
-        if start == end { return [first] }
-        var result = [first]
-        for distance in distances.dropFirst().dropLast() where distance > start && distance < end {
-            guard let intermediate = frame(at: distance) else { return nil }
-            result.append(intermediate)
-        }
-        result.append(last)
-        return result
+        guard let positions = breakpoints(from: start, through: end) else { return nil }
+        return positions.compactMap { frame(at: $0) }
     }
 
     /// Returns nil outside the route; callers must explicitly choose how to

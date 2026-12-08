@@ -31,6 +31,20 @@ final class WorldTerrainTests: XCTestCase {
         XCTAssertNil(terrain.firstContact(from: Vector2(), to: Vector2(), radius: -1))
     }
 
+    func testSweepFollowsTurnsRatherThanCuttingTheCorner() throws {
+        let terrain = try WorldTerrain(solids: [WorldSolid(vertices: [
+            Vector2(x: 7, y: -1), Vector2(x: 8, y: -1),
+            Vector2(x: 8, y: 1), Vector2(x: 7, y: 1)
+        ])])
+        let path = try RoutePath(points: [Vector2(), Vector2(x: 10), Vector2(x: 10, y: 10)])
+        let hit = try XCTUnwrap(terrain.firstContact(along: path, from: 5, through: 15,
+            localStart: Vector2(), localEnd: Vector2(), radius: 0))
+        XCTAssertEqual(hit, 0.2, accuracy: 1e-9)
+        XCTAssertNil(terrain.firstContact(from: Vector2(x: 5), to: Vector2(x: 10, y: 5), radius: 0))
+        XCTAssertThrowsError(try terrain.firstContact(along: path, from: 15, through: 5,
+            localStart: Vector2(), localEnd: Vector2(), radius: 0))
+    }
+
     func testRejectsDegenerateAndCrossingPolygons() {
         XCTAssertThrowsError(try WorldTerrain(solids: [WorldSolid(vertices: [Vector2(), Vector2(x: 1)])]))
         XCTAssertThrowsError(try WorldTerrain(solids: [WorldSolid(vertices: [Vector2(), Vector2(x: 1), Vector2(x: 2)])]))

@@ -1,5 +1,7 @@
 import Foundation
 
+public enum WorldTerrainSweepError: Error, Equatable { case invalidInput }
+
 public enum WorldTerrainError: Error, Equatable {
     case invalidPolygonCount
     case invalidVertexCount(index: Int)
@@ -98,6 +100,44 @@ public struct WorldTerrain: Equatable, Sendable {
             }
         }
         return best
+    }
+
+    /// Sweeps a screen-relative position along the piecewise camera path.
+    /// The returned fraction is relative to the entire tick, not a subsegment.
+    /// Progress must be monotonic; invalid input throws instead of being
+    /// mistaken for an unobstructed path.
+    public func firstContact(along path: RoutePath, from startProgress: Double,
+            through endProgress: Double, localStart: Vector2, localEnd: Vector2,
+            radius: Double) throws -> Double? {
+        guard localStart.x.isFinite, localStart.y.isFinite,
+              localEnd.x.isFinite, localEnd.y.isFinite,
+              radius.isFinite, radius >= 0,
+              let positions = path.breakpoints(from: startProgress, through: endProgress) else {
+            throw WorldTerrainSweepError.invalidInput
+        }
+        let span = endProgress - startProgress
+        func sample(_ progress: Double, _ t: Double) -> Vector2? {
+            guard let frame = path.frame(at: progress) else { return nil }
+            return Vector2(x: frame.origin.x + localStart.x + (localEnd.x - localStart.x) * t,
+                           y: frame.origin.y + localStart.y + (localEnd.y - localStart.y) * t)
+        }
+        if span == 0 {
+            guard let start = sample(startProgress, 0), let end = sample(endProgress, 1) else {
+                throw WorldTerrainSweepError.invalidInput
+            }
+            return firstContact(from: start, to: end, radius: radius)?.fraction
+        }
+        for i in 0..<(positions.count - 1) {
+            let a = (positions[i] - startProgress) / span
+            let b = (positions[i + 1] - startProgress) / span
+            guard let start = sample(positions[i], a), let end = sample(positions[i + 1], b) else {
+                throw WorldTerrainSweepError.invalidInput
+            }
+            if let contact = firstContact(from: start, to: end, radius: radius) {
+                return a + (b - a) * contact.fraction
+            }
+        }
+        return nil
     }
 
     private static func cross(_ a: Vector2, _ b: Vector2, _ c: Vector2) -> Double {
