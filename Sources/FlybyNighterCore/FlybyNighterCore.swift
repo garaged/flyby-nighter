@@ -414,6 +414,10 @@ public struct GameConfig: Equatable, Sendable {
     public var encounterStarts: [Double]
     /// Optional world-space terrain; legacy routes remain unaffected when nil.
     public var caveProfile: CaveProfile?
+    /// Experimental path-based movement; content, projectiles and rendering
+    /// must be integrated before exposing a path-based route to players.
+    public var routePath: RoutePath? = nil
+    public var worldTerrain: WorldTerrain? = nil
     /// Authoritative run viewport; legacy and synthetic configurations default to compact.
     public var flightSpace: FlightSpace = .compact
 
@@ -760,6 +764,29 @@ public struct FlybyNighterGame: Equatable, Sendable {
     /// the same time fraction. This keeps the ship inside its control bounds
     /// and leaves room to steer away before forward scrolling resumes.
     private mutating func resolveTerrainMovement(previousPlayer: Vector2, previousProgress: Double) -> [GameEvent] {
+        if let path = config.routePath, let terrain = config.worldTerrain {
+            let fraction: Double
+            do {
+                guard let hit = try terrain.firstContact(along: path, from: previousProgress,
+                    through: state.routeProgress, localStart: previousPlayer,
+                    localEnd: state.player.position, radius: config.playerCollisionRadius) else { return [] }
+                let movement = hypot(state.player.position.x - previousPlayer.x,
+                                     state.player.position.y - previousPlayer.y)
+                let distance = state.routeProgress - previousProgress + movement
+                fraction = max(0, hit - (distance > 0 ? 0.01 / distance : 0))
+            } catch {
+                // Invalid geometry or arithmetic must not silently permit passage.
+                state.routeProgress = previousProgress
+                state.player.position = previousPlayer
+                return []
+            }
+            let attempted = state.player.position
+            state.routeProgress = previousProgress + (state.routeProgress - previousProgress) * fraction
+            state.player.position = Vector2(
+                x: previousPlayer.x + (attempted.x - previousPlayer.x) * fraction,
+                y: previousPlayer.y + (attempted.y - previousPlayer.y) * fraction)
+            return applyDamage(from: .terrain)
+        }
         guard let cave = config.caveProfile else { return [] }
         let start = worldPosition(previousPlayer, at: previousProgress)
         let end = worldPosition(state.player.position, at: state.routeProgress)
