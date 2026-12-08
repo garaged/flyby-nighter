@@ -990,7 +990,22 @@ public final class FlybyNighterScene: SKScene {
         enemyNodes.reconcile(game.state.enemies.filter { $0.isActive && !$0.isRemoved },
                              id: { $0.id }, make: ArcadeEntityArt.enemy) { node, enemy in
             node.position = Self.cgPoint(enemy.position)
-            node.childNode(withName: "warning")?.isHidden = !enemy.isTelegraphing
+            let relayWarning = enemy.relayRole != nil && enemy.fireInterval != nil && enemy.fireCooldownRemaining <= 0.55
+            node.childNode(withName: "warning")?.isHidden = !(enemy.isTelegraphing || relayWarning)
+            if enemy.relayRole == .screenCarrier {
+                let shield: SKShapeNode
+                if let existing = node.childNode(withName: "relayShield") as? SKShapeNode {
+                    shield = existing
+                } else {
+                    shield = SKShapeNode(rectOf: CGSize(width: 4, height: CGFloat(enemy.collisionRadius * 2.5)))
+                    shield.name = "relayShield"
+                    shield.position.x = CGFloat(-enemy.collisionRadius - 4)
+                    shield.fillColor = ArcadeColor.reward.color
+                    shield.strokeColor = .clear
+                    node.addChild(shield)
+                }
+                shield.isHidden = !FlybyNighterGame.relayShieldIsActive(at: game.state.elapsedTime)
+            }
         }
     }
 

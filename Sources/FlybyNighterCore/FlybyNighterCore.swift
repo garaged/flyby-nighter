@@ -166,6 +166,12 @@ public struct ProjectileState: Equatable, Identifiable, Sendable {
     }
 }
 
+public enum RelayEnemyRole: Equatable, Sendable {
+    case wallSentry
+    case shaftAmbusher
+    case screenCarrier
+}
+
 public struct EnemyState: Equatable, Identifiable, Sendable {
     public var id: Int
     public var kind: EnemyKind
@@ -180,6 +186,7 @@ public struct EnemyState: Equatable, Identifiable, Sendable {
     public var fireInterval: TimeInterval?
     public var approachWarningRemaining: TimeInterval
     public var removalReason: EnemyRemovalReason?
+    public var relayRole: RelayEnemyRole? = nil
 
     public init(
         id: Int,
@@ -958,7 +965,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
         var events: [GameEvent] = []
 
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
-            if !config.encounterStarts.isEmpty {
+            if !config.encounterStarts.isEmpty || usesWorldPath {
                 let position = state.enemies[index].position
                 guard position.x >= 0, position.x <= config.flightSpace.width, position.y >= 0, position.y <= config.flightSpace.height else { continue }
             }
@@ -984,6 +991,13 @@ public struct FlybyNighterGame: Equatable, Sendable {
             state.enemies[index].fireCooldownRemaining = fireInterval
             let projectile = makeEnemyProjectile(from: state.enemies[index])
             state.projectiles.append(projectile)
+            if state.enemies[index].relayRole == .shaftAmbusher {
+                var second = projectile
+                second.id = state.nextProjectileID
+                state.nextProjectileID += 1
+                second.velocity.y += config.enemyBulletSpeed * 0.22
+                state.projectiles.append(second)
+            }
             events.append(.enemyFired(enemyID: state.enemies[index].id))
         }
 
@@ -1175,6 +1189,9 @@ public struct FlybyNighterGame: Equatable, Sendable {
             } else if earliest != nil {
                 removed.insert(projectile.id)
                 if let index = enemyIndex {
+                    if state.enemies[index].relayRole == .screenCarrier,
+                       Self.relayShieldIsActive(at: state.elapsedTime),
+                       projectile.velocity.x > abs(projectile.velocity.y) { continue }
                     state.enemies[index].hp -= projectile.damage
                     if state.enemies[index].hp <= 0 {
                         state.enemies[index].isRemoved = true
@@ -1190,6 +1207,10 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
         state.projectiles.removeAll { removed.contains($0.id) }
         return events
+    }
+
+    public static func relayShieldIsActive(at time: TimeInterval) -> Bool {
+        time.truncatingRemainder(dividingBy: 2.5) < 1.1
     }
 
     private static func sweptHitFraction(from start: Vector2, to end: Vector2,

@@ -16,7 +16,10 @@ enum EmberRelayTraversal {
         config.routeLength = path.length
         config.routePath = path
         config.worldTerrain = terrain
-        if withWarden { config.relayWardenProgress = path.length - 500 }
+        if withWarden {
+            config.relayWardenProgress = path.length - 500
+            config.initialContent.enemies = enemies
+        }
         return config
     }
 
@@ -46,6 +49,22 @@ enum EmberRelayTraversal {
         slab(2_050, 3_950, 2_150, 2_375),
         slab(2_050, 3_950, 2_760, 2_945)
     ])
+
+    private static let enemies: [EnemyState] = {
+        var sentry = EnemyState(id: 310, kind: .drifter, spawnProgress: 440,
+            position: Vector2(x: 330, y: 420), velocity: Vector2(), hp: 1,
+            collisionRadius: 16, fireCooldownRemaining: 1.5, fireInterval: 2.8)
+        sentry.relayRole = .wallSentry
+        var ambusher = EnemyState(id: 311, kind: .sentry, spawnProgress: 1_650,
+            position: Vector2(x: 230, y: 500), velocity: Vector2(), hp: 1,
+            collisionRadius: 16, fireCooldownRemaining: 1.25, fireInterval: 2.2)
+        ambusher.relayRole = .shaftAmbusher
+        var carrier = EnemyState(id: 312, kind: .needler, spawnProgress: 3_300,
+            position: Vector2(x: 255, y: 335), velocity: Vector2(y: 7), hp: 2,
+            collisionRadius: 18)
+        carrier.relayRole = .screenCarrier
+        return [sentry, ambusher, carrier]
+    }()
 
     private static func slab(_ left: Double, _ right: Double, _ bottom: Double, _ top: Double) -> WorldSolid {
         WorldSolid(vertices: [
