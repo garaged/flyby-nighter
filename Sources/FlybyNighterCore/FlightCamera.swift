@@ -31,6 +31,15 @@ public struct FlightCamera: Equatable, Sendable {
                 y: (world.y - worldOrigin.y) * scale + viewOrigin.y)
     }
 
+    /// Vectors are scaled but never translated; use these for movement and aim.
+    public func viewVector(for world: Vector2) -> Vector2 {
+        Vector2(x: world.x * scale, y: world.y * scale)
+    }
+
+    public func worldVector(for view: Vector2) -> Vector2 {
+        Vector2(x: view.x / scale, y: view.y / scale)
+    }
+
     public func worldPoint(for view: Vector2) -> Vector2 {
         Vector2(x: (view.x - viewOrigin.x) / scale + worldOrigin.x,
                 y: (view.y - viewOrigin.y) / scale + worldOrigin.y)
