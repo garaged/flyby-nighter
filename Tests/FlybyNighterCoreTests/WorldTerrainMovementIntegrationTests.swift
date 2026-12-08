@@ -24,6 +24,26 @@ final class WorldTerrainMovementIntegrationTests: XCTestCase {
         XCTAssertEqual(game.state.player.position, Vector2())
     }
 
+    func testEnemyCannotFireFromWorldSolidAfterAscent() throws {
+        var c = GameConfig.m0
+        c.routePath = try RoutePath(points: [Vector2(), Vector2(y: 20)])
+        c.routeLength = 20
+        c.routeSpeed = 10
+        c.worldTerrain = try WorldTerrain(solids: [WorldSolid(vertices: [
+            Vector2(x: 15, y: 35), Vector2(x: 25, y: 35),
+            Vector2(x: 25, y: 45), Vector2(x: 15, y: 45)
+        ])])
+        c.initialContent = GameContent(enemies: [
+            EnemyState(id: 8, kind: .sentry, spawnProgress: 0,
+                position: Vector2(x: 20, y: 30), velocity: Vector2(),
+                hp: 1, collisionRadius: 5, fireCooldownRemaining: 0, fireInterval: 1)
+        ])
+        var game = FlybyNighterGame(config: c)
+        _ = game.startRun()
+        let events = game.update(deltaTime: 1)
+        XCTAssertFalse(events.contains(.enemyFired(enemyID: 8)))
+    }
+
     func testInvalidRouteDomainDoesNotAdvancePlayer() throws {
         var config = GameConfig.m0
         config.initialContent = .empty

@@ -894,6 +894,13 @@ public struct FlybyNighterGame: Equatable, Sendable {
                 guard position.x >= 0, position.x <= config.flightSpace.width, position.y >= 0, position.y <= config.flightSpace.height else { continue }
             }
             // An enemy cannot spawn a projectile from solid or unknown terrain.
+            if let terrain = config.worldTerrain, let path = config.routePath {
+                guard let frame = path.frame(at: state.routeProgress) else { continue }
+                let local = state.enemies[index].position
+                let world = Vector2(x: frame.origin.x + local.x, y: frame.origin.y + local.y)
+                guard world.x.isFinite, world.y.isFinite, !terrain.contains(world),
+                      terrain.firstContact(from: world, to: world, radius: 5) == nil else { continue }
+            }
             if let cave = config.caveProfile {
                 let p = state.enemies[index].position
                 let world = worldPosition(p, at: state.routeProgress)
