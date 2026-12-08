@@ -11,3 +11,13 @@ Intent: EXP-02, EXP-05, EXP-06.
 - R5: Validate route and boss reachability, complete deterministic witnesses, phase/transition/terminal/retry/scoring invariants, all supported input modes and physical play. Content quantity subordinate to quality and time spent on A/B.
 
 Acceptance: player can describe meaningful differences across routes and explain how to counter the boss. Final amount and exact boss attack mechanics remain a real product decision once foundation is playable.
+
+
+## M11-C detailed proposal — pending product approval
+
+Working treatment and timings: [M11-C proposal](../milestones/M11C-content-expansion.md). This refinement is Proposed; it does not authorize implementation.
+
+- R6: Deliver one connected original geothermal relay route with rightward entry, ascending shaft and diagonal junction, culminating in a chamber and short escape. Teach, repeat and combine mechanics with visible route direction, generous entry, a split shaft lane and recovery space. Preserve original material provenance, readable hazard silhouettes and subordinate route music.
+- R7: Introduce mechanically distinct wall sentry, lane ambusher and directional defensive carrier with visible cues, cooldowns and meaningful safe responses. Terrain blocks their projectiles as it does the player's. Do not require optional powerups.
+- R8: Relay Warden uses telegraphed lane pulses followed by open-core vulnerability. The later phase adds sequential, individually warned pulses; an attainable safe region and recurring firing opportunity remain. Proposed initial minimum warning 1.2 s, maximum pulse 0.5 s, minimum opening 2.5 s, sequential-warning separation at least 0.8 s; verify against real movement and geometry and tune if necessary. No unavoidable or one-hit damage, excessive endurance health or unbounded projectile generation. Its state and awards are authoritative in the core.
+- R9: For the new route and boss, provide full legal-input deterministic completion, terminal-state and retry witnesses, phase/telegraph/occlusion tests, score isolation, mobile orientation/resize regressions, visual/audio resource bounds and recorded device playtest. Preserve previously accepted route evidence and rules.

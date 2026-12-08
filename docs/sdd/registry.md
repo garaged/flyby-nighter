@@ -49,14 +49,15 @@
 | SPEC-0046 | HUD, menus, icon and launch | Implemented | M10 | Responsive UI and original branding. |
 | SPEC-0047 | Rendering architecture, asset pipeline and acceptance | Implemented | M10 | Retained rendering, provenance and regression gates. |
 
-| SPEC-0048 | Flight space, world coordinates and camera | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
-| SPEC-0049 | Authored cave topology and terrain collision | Accepted | M11 | Owner accepted navigation corrections; requested route-specific textures under R6; new acceptance pending. |
-| SPEC-0050 | Route navigation, pacing and compatibility | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
-| SPEC-0051 | Living title and continuous presentation | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
-| SPEC-0052 | Original layered audio and lifecycle | Accepted | M11 | Owner accepted prior corrections; requested original title and route music under R6; listening acceptance pending. |
-| SPEC-0053 | Capability activation, active feedback and expiry | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
-| SPEC-0054 | Distinct content and boss encounters | Proposed | M11 | See M11 detailed contract. |
-| SPEC-0055 | Integrated immersive arcade acceptance | Accepted | M11 | Implementation committed; automated and physical acceptance tracked in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0048 | Flight space, world coordinates and camera | Implemented | M11 | Foundation qualitatively accepted and merged; individual physical evidence limitations are recorded in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0049 | Authored cave topology and terrain collision | Implemented | M11 | Foundation qualitatively accepted and merged; individual physical evidence limitations are recorded in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0050 | Route navigation, pacing and compatibility | Implemented | M11 | Foundation qualitatively accepted and merged; individual physical evidence limitations are recorded in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0051 | Living title and continuous presentation | Implemented | M11 | Foundation qualitatively accepted and merged; individual physical evidence limitations are recorded in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0052 | Original layered audio and lifecycle | Implemented | M11 | Foundation qualitatively accepted and merged; individual physical evidence limitations are recorded in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0053 | Capability activation, active feedback and expiry | Implemented | M11 | Foundation qualitatively accepted and merged; individual physical evidence limitations are recorded in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0054 | Distinct content and boss encounters | Proposed | M11-C | Detailed route and boss proposal awaits owner approval. |
+| SPEC-0055 | Integrated immersive arcade acceptance | Implemented | M11 | Foundation qualitatively accepted and merged; per-row physical evidence limitations documented in [M11 validation](../implementation/M11-validation.md). |
+| SPEC-0056 | Multidirectional route, world and camera | Proposed | M11-C | [M11-C proposal](milestones/M11C-content-expansion.md), pending owner approval. |
 
 ## Next-cycle planning
 
@@ -67,3 +68,5 @@ The [M9–M16 roadmap](roadmap.md) records accepted product direction; the [play
 No gameplay code should start until the relevant milestone specs are accepted or explicitly narrowed for a spike.
 
 M11 detailed planning: [immersive arcade milestone](milestones/M11-immersive-arcade.md), [baseline review](../implementation/M11-baseline-review.md). Owner accepted SPEC-0048–0053 and SPEC-0055 on 2026-11-30; SPEC-0054 remains Proposed pending boss details. M10 merged at 1817cb4efc214bc92412436b346ee2f325fdb5a0.
+
+M11 foundation merged through PR #11 at `a22ce8006f4470a07411bf2495036de116819fbd`; owner acceptance is qualitative and does not fill missing per-criterion physical evidence. M11-C detailed scope and SPEC-0054/0056 are Proposed pending one owner review; see [M11-C](milestones/M11C-content-expansion.md).
