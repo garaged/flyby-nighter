@@ -933,7 +933,10 @@ public struct FlybyNighterGame: Equatable, Sendable {
             state.obstacles[index].position.y += state.obstacles[index].velocity.y * deltaTime
         }
 
-        guard !usesWorldPath else { return }
+        if usesWorldPath {
+            retireUnreachableWorldContent()
+            return
+        }
         let minimumX = config.playableBounds.minX - config.offscreenProjectilePadding
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
             if state.enemies[index].position.x < minimumX {
@@ -957,6 +960,51 @@ public struct FlybyNighterGame: Equatable, Sendable {
                     state.obstacles[index].isActive = false
                     state.obstacles[index].isExpired = true
                 }
+            }
+        }
+    }
+
+    /// Cull stationary content only when no future viewport can reach it.
+    /// The conservative union includes return bends and the current camera.
+    private mutating func retireUnreachableWorldContent() {
+        guard let path = config.routePath,
+              let frames = path.frames(from: state.routeProgress, through: path.length),
+              let origin = frames.first?.origin else { return }
+        var minX = 0.0, maxX = 0.0, minY = 0.0, maxY = 0.0
+        for frame in frames {
+            let x = frame.origin.x - origin.x, y = frame.origin.y - origin.y
+            minX = min(minX, x)
+            maxX = max(maxX, x)
+            minY = min(minY, y)
+            maxY = max(maxY, y)
+        }
+        guard let reachable = WorldViewport(origin: Vector2(x: minX, y: minY),
+            size: Vector2(x: maxX - minX + config.flightSpace.width,
+                          y: maxY - minY + config.flightSpace.height)) else { return }
+        let padding = config.offscreenProjectilePadding
+        for i in state.enemies.indices {
+            let enemy = state.enemies[i]
+            if enemy.isActive && !enemy.isRemoved && enemy.velocity == Vector2(),
+               !reachable.intersects(center: enemy.position, radius: enemy.collisionRadius, padding: padding) {
+                state.enemies[i].isRemoved = true
+                state.enemies[i].removalReason = .escaped
+            }
+        }
+        for i in state.gifts.indices {
+            let gift = state.gifts[i]
+            if gift.isActive && !gift.isCollected && !gift.isExpired,
+               !reachable.intersects(center: gift.position, radius: gift.collisionRadius, padding: padding) {
+                state.gifts[i].isExpired = true
+                state.gifts[i].isActive = false
+            }
+        }
+        for i in state.obstacles.indices {
+            let obstacle = state.obstacles[i]
+            if obstacle.isActive && obstacle.velocity == Vector2(),
+               !reachable.intersects(center: obstacle.position,
+                    radius: hypot(obstacle.collisionBox.halfWidth, obstacle.collisionBox.halfHeight), padding: padding) {
+                state.obstacles[i].isExpired = true
+                state.obstacles[i].isActive = false
             }
         }
     }
@@ -1288,6 +1336,11 @@ public struct FlybyNighterGame: Equatable, Sendable {
                 let e = worldPosition(enemy.position, at: state.routeProgress)
                 // Solid terrain occludes body contact as well as projectiles.
                 guard cave.containsPoint(e), cave.firstContact(from: p, to: e, radius: 0) == nil else { continue }
+            }
+            if let terrain = config.worldTerrain, let origin = pathCameraOrigin(at: state.routeProgress) {
+                let p = Vector2(x: origin.x + state.player.position.x, y: origin.y + state.player.position.y)
+                let e = Vector2(x: origin.x + enemy.position.x, y: origin.y + enemy.position.y)
+                guard !terrain.contains(e), terrain.firstContact(from: p, to: e, radius: 0) == nil else { continue }
             }
             let radius = enemy.collisionRadius + config.playerCollisionRadius
             let hitPlayer = config.encounterStarts.isEmpty
