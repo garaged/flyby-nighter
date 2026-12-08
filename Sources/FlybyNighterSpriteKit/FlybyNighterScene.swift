@@ -989,7 +989,12 @@ public final class FlybyNighterScene: SKScene {
     private var titleGuideText: String {
         let legacy = highScoreStore.legacyBestScore(for: selectedRouteID)
         // Compact play screen; full developer help remains available in the guide.
-        let description = selectedRouteID == .neonRift ? "Into the industrial spine" : "Through fractured glass structures"
+        let description: String
+        switch selectedRouteID {
+        case .neonRift: description = "Into the industrial spine"
+        case .glassTide: description = "Through fractured glass structures"
+        case .emberRelay: description = "Up through the geothermal relay"
+        }
         return "\(description)\nBest (\(scoreWidthLabel)): \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "") + "\n\(playtestGuide.releaseIdentity.version)  /  \(playtestGuide.releaseIdentity.build)"
     }
 
