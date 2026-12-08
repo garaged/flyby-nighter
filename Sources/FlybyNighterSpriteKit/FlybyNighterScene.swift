@@ -46,6 +46,8 @@ public final class FlybyNighterScene: SKScene {
     private let caveCeiling = SKShapeNode()
     private let caveIslands = SKShapeNode()
     private let caveInlays = SKShapeNode()
+    private let worldSolidLayer = SKNode()
+    private var renderedWorldTerrain: WorldTerrain?
     private let terrainMaterialLayer = TerrainMaterialLayer()
     private let obstacleLayer = SKNode()
     private let giftLayer = SKNode()
@@ -393,6 +395,8 @@ public final class FlybyNighterScene: SKScene {
             node.zPosition = 4.5
             worldLayer.addChild(node)
         }
+        worldSolidLayer.zPosition = 4.5
+        worldLayer.addChild(worldSolidLayer)
         terrainMaterialLayer.zPosition = 4.55
         terrainMaterialLayer.alpha = 0.88
         worldLayer.addChild(terrainMaterialLayer)
@@ -747,6 +751,7 @@ public final class FlybyNighterScene: SKScene {
             verticalTravel: verticalTravel
         )
         renderCave()
+        renderWorldTerrain()
         renderHUD()
         renderPlayer()
         worldLayer.isHidden = game.state.runState == .title
@@ -823,6 +828,33 @@ public final class FlybyNighterScene: SKScene {
         }
         caveInlays.strokeColor = (glass ? ArcadeColor.glass : ArcadeColor.hullShadow).color
         caveInlays.path = inlays
+    }
+
+    private func renderWorldTerrain() {
+        let terrain = game.config.worldTerrain
+        if renderedWorldTerrain != terrain {
+            renderedWorldTerrain = terrain
+            worldSolidLayer.removeAllChildren()
+            for solid in terrain?.solids ?? [] {
+                guard let first = solid.vertices.first else { continue }
+                let path = CGMutablePath()
+                path.move(to: Self.cgPoint(first))
+                for vertex in solid.vertices.dropFirst() { path.addLine(to: Self.cgPoint(vertex)) }
+                path.closeSubpath()
+                let surface = SKShapeNode(path: path)
+                surface.fillColor = ArcadeColor.structure.color
+                surface.strokeColor = ArcadeColor.reward.color
+                surface.lineWidth = 2
+                worldSolidLayer.addChild(surface)
+            }
+        }
+        guard terrain != nil,
+              let frame = game.config.routePath?.frame(at: game.state.routeProgress) else {
+            worldSolidLayer.isHidden = true
+            return
+        }
+        worldSolidLayer.isHidden = false
+        worldSolidLayer.position = CGPoint(x: CGFloat(-frame.origin.x), y: CGFloat(-frame.origin.y))
     }
 
     private func renderHUD() {

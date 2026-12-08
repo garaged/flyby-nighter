@@ -582,8 +582,16 @@ public struct FlybyNighterGame: Equatable, Sendable {
     /// Only never-spawned content is repositioned to the new entry edge.
     @discardableResult
     public mutating func resizeFlightSpace(to space: FlightSpace, route: RouteID) -> Bool {
-        guard state.runState == .playing, config.caveProfile != nil,
-              space != config.flightSpace else { return false }
+        guard state.runState == .playing, space != config.flightSpace else { return false }
+        if usesWorldPath {
+            var bounds = config.playableBounds
+            bounds.maxX += space.width - config.flightSpace.width
+            guard bounds.maxX >= bounds.minX, bounds.clamp(state.player.position) == state.player.position else { return false }
+            config.flightSpace = space
+            config.playableBounds = bounds
+            return true
+        }
+        guard config.caveProfile != nil else { return false }
         let next = M11Routes.configuration(for: route, flightSpace: space)
         guard next.caveProfile == config.caveProfile,
               next.playableBounds.clamp(state.player.position) == state.player.position else { return false }
@@ -894,6 +902,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
             state.obstacles[index].position.y += state.obstacles[index].velocity.y * deltaTime
         }
 
+        guard !usesWorldPath else { return }
         let minimumX = config.playableBounds.minX - config.offscreenProjectilePadding
         for index in state.enemies.indices where state.enemies[index].isActive && !state.enemies[index].isRemoved {
             if state.enemies[index].position.x < minimumX {
