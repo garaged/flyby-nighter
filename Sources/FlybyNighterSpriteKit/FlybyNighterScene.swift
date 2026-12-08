@@ -50,6 +50,7 @@ public final class FlybyNighterScene: SKScene {
     private let wardenCore = SKShapeNode(circleOfRadius: CGFloat(RelayWardenArena.coreRadius))
     private let wardenLane = SKShapeNode(rectOf: CGSize(width: CGFloat(RelayWardenArena.laneHalfWidth * 2), height: CGFloat(RelayWardenArena.laneHalfHeight * 2)))
     private var renderedWorldTerrain: WorldTerrain?
+    private var worldTerrainMask: CGPath?
     private let terrainMaterialLayer = TerrainMaterialLayer()
     private let obstacleLayer = SKNode()
     private let giftLayer = SKNode()
@@ -843,18 +844,21 @@ public final class FlybyNighterScene: SKScene {
         if renderedWorldTerrain != terrain {
             renderedWorldTerrain = terrain
             worldSolidLayer.removeAllChildren()
+            let mask = CGMutablePath()
             for solid in terrain?.solids ?? [] {
                 guard let first = solid.vertices.first else { continue }
                 let path = CGMutablePath()
                 path.move(to: Self.cgPoint(first))
                 for vertex in solid.vertices.dropFirst() { path.addLine(to: Self.cgPoint(vertex)) }
                 path.closeSubpath()
+                mask.addPath(path)
                 let surface = SKShapeNode(path: path)
                 surface.fillColor = ArcadeColor.structure.color
                 surface.strokeColor = ArcadeColor.reward.color
                 surface.lineWidth = 2
                 worldSolidLayer.addChild(surface)
             }
+            worldTerrainMask = mask
         }
         guard terrain != nil,
               let frame = game.config.routePath?.frame(at: game.state.routeProgress) else {
@@ -863,6 +867,11 @@ public final class FlybyNighterScene: SKScene {
         }
         worldSolidLayer.isHidden = false
         worldSolidLayer.position = CGPoint(x: CGFloat(-frame.origin.x), y: CGFloat(-frame.origin.y))
+        var translation = CGAffineTransform(translationX: worldSolidLayer.position.x, y: worldSolidLayer.position.y)
+        if let mask = worldTerrainMask?.copy(using: &translation) {
+            terrainMaterialLayer.render(material: .basaltRelay, width: flightSpace.width, height: flightSpace.height,
+                                        progress: frame.origin.x, verticalProgress: frame.origin.y, path: mask)
+        }
     }
 
     private func renderRelayWarden() {
