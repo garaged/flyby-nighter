@@ -100,8 +100,12 @@ enum ExpansionRoutes {
         }
         let normals = directions.map { Vector2(x: -$0.y, y: $0.x) }
         var extended = points
-        extended[0].x -= directions[0].x * 1_700
-        extended[0].y -= directions[0].y * 1_700
+        // An eastbound entry only needs a small rear pad. A long pad here
+        // can become a phantom wall when a later leg returns to the west.
+        // A westbound entry must cover the extra positive-X viewport area.
+        let entryPad = directions[0].x < 0 ? 1_700.0 : 300.0
+        extended[0].x -= directions[0].x * entryPad
+        extended[0].y -= directions[0].y * entryPad
         let tail = points.count - 1
         extended[tail].x += directions[tail - 1].x * 1_700
         extended[tail].y += directions[tail - 1].y * 1_700

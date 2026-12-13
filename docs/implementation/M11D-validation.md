@@ -4,6 +4,8 @@ Specification: [SPEC-0057](../sdd/specs/SPEC-0057-five-route-flight.md). Max app
 
 ## Automated evidence and limits
 
+On 2026-12-13, `swift test -c release --jobs 6` (Swift 5.10.1, Linux x86-64) passed all 182 platform-eligible tests. This includes twenty complete, replayed new-route runs (five routes × four flight widths). The Nightglass witness caught a wall from the offscreen entry extending into the later return bend; limiting rear padding for rightward entries removed that unintended obstruction. Updated chamber tests check that the firing position is exposed during both warnings' active lanes, with a distinct safe waiting position.
+
 - `ExpansionRouteTests`: all eight entries and the five new production map configurations; left/right/up/down and diagonal samples, compact and extended width anchoring, each new route's clear/replay/retry at all four supported widths. The fixed-tick witness aims/fires at the final chamber, stays alive using normal controls, and does not prove human difficulty.
 - `FlightThreatIntegrationTests`: visible warning before Wisp movement and Sluice fan, avoidable damage, Kite front deflection and side counter, Spindle stripe and both endpoints, live resize preservation. The final chamber logs phase and vulnerability separately from playtesting.
 - Retain the two original M9 and M11 witnesses, and run Ember Relay's separate Warden witness. Score persistence and selection exercise route and width isolation. CI and Mobile CI on the exact playtest head are the Apple-platform gates; a Linux Swift test cannot verify these builds or the physical devices.
