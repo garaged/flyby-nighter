@@ -18,8 +18,9 @@ struct ArcadeEnvironmentStyle: Equatable {
 
     func offset(progress: Double, speed: Double, reducedMotion: Bool) -> Double {
         guard !reducedMotion, progress.isFinite, speed.isFinite else { return 0 }
-        let value = (max(0, progress) * max(0, speed)).truncatingRemainder(dividingBy: Self.period)
-        return -value
+        let signedProgress = RouteID.flightExpansion.contains(routeID) ? progress : max(0, progress)
+        let phase = (signedProgress * max(0, speed)).truncatingRemainder(dividingBy: Self.period)
+        return -(phase < 0 ? phase + Self.period : phase)
     }
 
     func tileCount(width: Double) -> Int {

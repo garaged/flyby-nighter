@@ -63,3 +63,7 @@ December 4 M11 playtest: owner confirmed the navigation, title and audio correct
 The owner qualitatively accepted the M11 navigation and audiovisual foundation and PR #11 merged at `a22ce8006f4470a07411bf2495036de116819fbd`. Exact final candidate `a092514b27c2138045ffe60d41068319eda4a96e` passed CI and Mobile CI. Missing individual physical-device evidence is not inferred; see [validation](../implementation/M11-validation.md).
 
 [M11-C](milestones/M11C-content-expansion.md) proposes one original multidirectional route and one boss, after a shared deterministic world/path foundation. The owner approved the route, boss mechanics and SPEC-0054/0056 detailed scope on 2026-12-08; implementation is authorized. M12 follows the accepted content scope; M14 retains final soundtrack production, M15 measured release profiling and M16 approved distribution. No automatic version bump.
+
+## M11-D: five additional routes
+
+[Five-route flight progression](milestones/M11D-five-route-flight.md) proposes five additional routes beyond the existing three, with new enemy behaviors and progressively combined multidirectional flight challenges. Detailed scope was approved on 2026-12-13; M11-C remains a separate acceptance gate. No release or version change.

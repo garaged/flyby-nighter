@@ -187,6 +187,7 @@ public struct EnemyState: Equatable, Identifiable, Sendable {
     public var approachWarningRemaining: TimeInterval
     public var removalReason: EnemyRemovalReason?
     public var relayRole: RelayEnemyRole? = nil
+    public var flightThreat: FlightThreat? = nil
 
     public init(
         id: Int,
@@ -426,6 +427,7 @@ public struct GameConfig: Equatable, Sendable {
     public var routePath: RoutePath? = nil
     public var worldTerrain: WorldTerrain? = nil
     public var relayWardenProgress: Double? = nil
+    public var relayArenaStyle: RelayArenaStyle = .ember
     /// Authoritative run viewport; legacy and synthetic configurations default to compact.
     public var flightSpace: FlightSpace = .compact
 
@@ -566,6 +568,7 @@ public enum GameEvent: Equatable, Sendable {
     case playerDamaged(remainingHP: Int)
     case damageIgnored
     case enemyRemoved(score: Int)
+    case enemyGuarded
 }
 
 public struct FlybyNighterGame: Equatable, Sendable {
@@ -657,6 +660,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
         events.append(contentsOf: spawnContent())
         advanceWorldContent(deltaTime: deltaTime, routeAdvance: state.routeProgress - previousProgress)
         let firstNewProjectileID = state.nextProjectileID
+        if usesWorldPath { events.append(contentsOf: advanceFlightThreats(deltaTime: deltaTime)) }
         events.append(contentsOf: fireEnemies(deltaTime: deltaTime))
 
         if input.isFiring {
@@ -665,6 +669,7 @@ public struct FlybyNighterGame: Equatable, Sendable {
 
         advanceProjectiles(deltaTime: deltaTime)
         events.append(contentsOf: resolveCollisions(deltaTime: deltaTime, previousPlayer: previousPlayer, previousEnemies: previousEnemies, previousProgress: previousProgress, firstNewProjectileID: firstNewProjectileID, previouslyActiveEnemies: previouslyActiveEnemies))
+        if usesWorldPath && state.runState == .playing { events.append(contentsOf: resolveFlightLinks()) }
         if config.caveProfile != nil || usesWorldPath { cullProjectiles() }
 
         if state.routeProgress >= config.routeLength, state.runState == .playing {
@@ -753,13 +758,15 @@ public struct FlybyNighterGame: Equatable, Sendable {
     private mutating func advanceRelayWarden(deltaTime: TimeInterval) -> [GameEvent] {
         guard let gate = config.relayWardenProgress, state.routeProgress >= gate else { return [] }
         guard var warden = relayWarden else {
-            relayWarden = RelayWarden(health: 12)
+            let crown = config.relayArenaStyle.opensWithTwoPulses
+            relayWarden = RelayWarden(health: crown ? 8 : 12, opensWithTwoPulses: crown)
             return []
         }
         warden.advance(deltaTime)
         relayWarden = warden
+        let lane = config.relayArenaStyle.lane(warden.lane)
         if warden.phase == .pulse,
-           RelayWardenArena.contains(player: state.player.position, radius: config.playerCollisionRadius, lane: warden.lane) {
+           lane.box.contains(circleCenter: state.player.position, circleRadius: config.playerCollisionRadius, boxCenter: lane.center) {
             return applyDamage(from: .pulseGate)
         }
         return []
@@ -1009,6 +1016,99 @@ public struct FlybyNighterGame: Equatable, Sendable {
         }
     }
 
+    private func visibleThreatPoint(_ position: Vector2) -> Bool {
+        let margin = 12.0
+        return position.x >= margin && position.x <= config.flightSpace.width - margin &&
+               position.y >= margin && position.y <= config.flightSpace.height - margin
+    }
+
+    private func flightPartner(of threat: FlightThreat) -> EnemyState? {
+        guard let id = threat.partnerID else { return nil }
+        return state.enemies.first { $0.id == id && $0.isActive && !$0.isRemoved }
+    }
+
+    private func unblockedThreatLine(_ from: Vector2, _ to: Vector2) -> Bool {
+        guard let terrain = config.worldTerrain, let origin = pathCameraOrigin(at: state.routeProgress) else { return false }
+        return terrain.firstContact(from: Vector2(x: from.x + origin.x, y: from.y + origin.y),
+            to: Vector2(x: to.x + origin.x, y: to.y + origin.y), radius: 5) == nil
+    }
+
+    public var flightThreatCues: [FlightThreatCue] {
+        state.enemies.compactMap { enemy in
+            guard enemy.isActive, !enemy.isRemoved, let threat = enemy.flightThreat,
+                  threat.phase != .recovery, visibleThreatPoint(enemy.position) else { return nil }
+            let start = enemy.position
+            let end: Vector2
+            switch threat.kind {
+            case .railWisp:
+                end = Vector2(x: start.x + threat.vector.x * FlightThreat.wispDistance - threat.displacement.x,
+                              y: start.y + threat.vector.y * FlightThreat.wispDistance - threat.displacement.y)
+            case .sluiceBloom:
+                end = Vector2(x: start.x + threat.vector.x * 58, y: start.y + threat.vector.y * 58)
+            case .mirrorKite:
+                let shield = Vector2(x: start.x + threat.vector.x * 20, y: start.y + threat.vector.y * 20)
+                return FlightThreatCue(id: enemy.id, kind: threat.kind,
+                    from: Vector2(x: shield.x - threat.vector.y * 21, y: shield.y + threat.vector.x * 21),
+                    to: Vector2(x: shield.x + threat.vector.y * 21, y: shield.y - threat.vector.x * 21),
+                    energized: threat.isGuarding)
+            case .spindleLink:
+                guard let partner = flightPartner(of: threat), visibleThreatPoint(partner.position),
+                      unblockedThreatLine(start, partner.position) else { return nil }
+                end = partner.position
+            case .spindleAnchor: return nil
+            }
+            return FlightThreatCue(id: enemy.id, kind: threat.kind, from: start, to: end, energized: threat.phase == .active)
+        }
+    }
+
+    private mutating func advanceFlightThreats(deltaTime: TimeInterval) -> [GameEvent] {
+        var events: [GameEvent] = []
+        for index in state.enemies.indices {
+            let enemy = state.enemies[index]
+            guard enemy.isActive, !enemy.isRemoved, var threat = enemy.flightThreat else { continue }
+            let oldOffset = threat.displacement
+            let anchor = Vector2(x: enemy.position.x - oldOffset.x, y: enemy.position.y - oldOffset.y)
+            var visible = visibleThreatPoint(anchor) && unblockedThreatLine(anchor, anchor)
+            if threat.kind == .spindleLink {
+                if let partner = flightPartner(of: threat) {
+                    visible = visible && visibleThreatPoint(partner.position) && unblockedThreatLine(anchor, partner.position)
+                } else {
+                    visible = false
+                }
+            }
+            if threat.kind == .railWisp {
+                let end = Vector2(x: anchor.x + threat.vector.x * FlightThreat.wispDistance,
+                                  y: anchor.y + threat.vector.y * FlightThreat.wispDistance)
+                visible = visible && visibleThreatPoint(end) && unblockedThreatLine(anchor, end)
+            }
+            let commit = threat.advance(deltaTime, visible: visible)
+            state.enemies[index].flightThreat = threat
+            let offset = threat.displacement
+            state.enemies[index].position = Vector2(x: anchor.x + offset.x, y: anchor.y + offset.y)
+            guard commit, threat.kind == .sluiceBloom else { continue }
+            let axis = threat.vector
+            let speed = config.enemyBulletSpeed * 0.78
+            for spread in [-0.39, 0, 0.39] {
+                let velocity = Vector2(x: (axis.x - axis.y * spread) * speed,
+                                       y: (axis.y + axis.x * spread) * speed)
+                state.projectiles.append(ProjectileState(id: state.nextProjectileID, owner: .enemy,
+                    position: anchor, velocity: velocity, collisionRadius: 5))
+                state.nextProjectileID += 1
+            }
+            events.append(.enemyFired(enemyID: enemy.id))
+        }
+        return events
+    }
+
+    private mutating func resolveFlightLinks() -> [GameEvent] {
+        let active = Set(state.enemies.compactMap { $0.flightThreat?.kind == .spindleLink ? $0.id : nil })
+        guard !active.isEmpty, flightThreatCues.contains(where: {
+            active.contains($0.id) && $0.energized &&
+                $0.reaches(state.player.position, radius: config.playerCollisionRadius)
+        }) else { return [] }
+        return applyDamage(from: .pulseGate)
+    }
+
     private mutating func fireEnemies(deltaTime: TimeInterval) -> [GameEvent] {
         var events: [GameEvent] = []
 
@@ -1221,11 +1321,11 @@ public struct FlybyNighterGame: Equatable, Sendable {
             }
             if projectile.owner == .player, let warden = relayWarden, warden.phase != .defeated,
                let core = Self.sweptHitFraction(from: start, to: projectile.position,
-                   targetFrom: RelayWardenArena.core, targetTo: RelayWardenArena.core,
+                   targetFrom: config.relayArenaStyle.core, targetTo: config.relayArenaStyle.core,
                    radius: projectile.collisionRadius + RelayWardenArena.coreRadius),
                (wall == nil || core < wall!), (earliest == nil || core < earliest!) {
                 removed.insert(projectile.id)
-                _ = relayWarden?.hit()
+                if relayWarden?.hit() == [.blocked] && config.relayArenaStyle == .crown { events.append(.enemyGuarded) }
                 if relayWarden?.phase == .defeated {
                     for shot in state.projectiles where shot.owner == .enemy { removed.insert(shot.id) }
                     awardEnemy(encounter: nil)
@@ -1240,6 +1340,10 @@ public struct FlybyNighterGame: Equatable, Sendable {
                     if state.enemies[index].relayRole == .screenCarrier,
                        Self.relayShieldIsActive(at: state.elapsedTime),
                        projectile.velocity.x > abs(projectile.velocity.y) { continue }
+                    if state.enemies[index].flightThreat?.blocks(projectile.velocity) == true {
+                        events.append(.enemyGuarded)
+                        continue
+                    }
                     state.enemies[index].hp -= projectile.damage
                     if state.enemies[index].hp <= 0 {
                         state.enemies[index].isRemoved = true

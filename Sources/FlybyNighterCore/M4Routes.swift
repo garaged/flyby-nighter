@@ -4,6 +4,19 @@ public enum RouteID: String, CaseIterable, Equatable, Sendable {
     case neonRift = "neon-rift"
     case glassTide = "glass-tide"
     case emberRelay = "ember-relay"
+    case signalQuarry = "signal-quarry"
+    case floodlockBasin = "floodlock-basin"
+    case copperSwitchback = "copper-switchback"
+    case prismFoundry = "prism-foundry"
+    case nightglassCrown = "nightglass-crown"
+
+    public static let originalRoutes: [RouteID] = [.neonRift, .glassTide, .emberRelay]
+    public static let flightExpansion: [RouteID] = [.signalQuarry, .floodlockBasin, .copperSwitchback, .prismFoundry, .nightglassCrown]
+
+    func numberedTitle(_ name: String) -> String {
+        let index = Self.allCases.firstIndex(of: self)!
+        return "ROUTE \(index + 1)/\(Self.allCases.count) — \(name)"
+    }
 }
 
 public enum HazardFamilyID: String, CaseIterable, Equatable, Sendable {
@@ -82,7 +95,7 @@ public extension RouteID {
         case .neonRift:
             return RouteDefinition(
                 id: self,
-                displayName: "ROUTE 1/3 — The Neon Rift",
+                displayName: numberedTitle("The Neon Rift"),
                 summary: "Selected: Neon Rift. Press Right Arrow or tap/click the right side to select Glass Tide.",
                 segmentNames: [
                     "Sector 01 Entry",
@@ -98,7 +111,7 @@ public extension RouteID {
         case .glassTide:
             return RouteDefinition(
                 id: self,
-                displayName: "ROUTE 2/3 — The Glass Tide",
+                displayName: numberedTitle("The Glass Tide"),
                 summary: "Selected: Glass Tide. Watch for Glass Shear: two yellow crossing pulse gates late in the route.",
                 segmentNames: [
                     "Tide 01 Threshold",
@@ -115,11 +128,13 @@ public extension RouteID {
         case .emberRelay:
             return RouteDefinition(
                 id: self,
-                displayName: "ROUTE 3/3 — Ember Relay",
+                displayName: numberedTitle("Ember Relay"),
                 summary: "Climb the geothermal shaft, cross the service junction, and clear the Relay Warden.",
                 segmentNames: ["Entry Gallery", "Lift Approach", "Split Shaft", "Upper Works", "Service Junction", "Relay Chamber", "Outlet"],
                 config: EmberRelayTraversal.configuration(for: .compact, withWarden: true)
             )
+        case .signalQuarry, .floodlockBasin, .copperSwitchback, .prismFoundry, .nightglassCrown:
+            return ExpansionRoutes.definition(for: self)
         }
     }
 }

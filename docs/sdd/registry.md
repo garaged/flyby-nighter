@@ -58,6 +58,7 @@
 | SPEC-0054 | Distinct content and boss encounters | Accepted | M11-C | Owner approved detailed route and boss scope on 2026-12-08. |
 | SPEC-0055 | Integrated immersive arcade acceptance | Implemented | M11 | Foundation qualitatively accepted and merged; per-row physical evidence limitations documented in [M11 validation](../implementation/M11-validation.md). |
 | SPEC-0056 | Multidirectional route, world and camera | Accepted | M11-C | [M11-C scope](milestones/M11C-content-expansion.md), owner approved 2026-12-08. |
+| SPEC-0057 | Five-route multidirectional flight progression | Validation Pending | M11-D | [Detailed scope](milestones/M11D-five-route-flight.md) approved by Max on 2026-12-13. |
 
 ## Next-cycle planning
 

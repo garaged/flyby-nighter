@@ -33,8 +33,11 @@ public struct RelayWarden: Equatable, Sendable {
     public private(set) var lane: Int = 0
     private var attacksRemaining = 1
     private var nextLane = 1
+    private let opensWithTwoPulses: Bool
 
-    public init(health: Int = 6) {
+    public init(health: Int = 6, opensWithTwoPulses: Bool = false) {
+        self.opensWithTwoPulses = opensWithTwoPulses
+        self.attacksRemaining = opensWithTwoPulses ? 2 : 1
         let safeHealth = max(2, min(100, health))
         self.health = safeHealth
         self.maximumHealth = safeHealth
@@ -78,7 +81,7 @@ public struct RelayWarden: Equatable, Sendable {
             case .vulnerable:
                 lane = nextLane
                 nextLane = 1 - nextLane
-                attacksRemaining = health * 2 <= maximumHealth ? 2 : 1
+                attacksRemaining = opensWithTwoPulses || health * 2 <= maximumHealth ? 2 : 1
                 phase = .warning
                 timeRemaining = Self.warningDuration
                 events.append(.warning(lane: lane))

@@ -52,6 +52,10 @@ public final class FlybyNighterScene: SKScene {
     private var renderedWorldTerrain: WorldTerrain?
     private var worldTerrainMask: CGPath?
     private let terrainMaterialLayer = TerrainMaterialLayer()
+    private let flightCueLayer = SKNode()
+    private var flightCueNodes: [Int: SKShapeNode] = [:]
+    private let flightDirectionNode = SKShapeNode()
+    private let guardLabel = SKLabelNode(fontNamed: "Menlo-Bold")
     private let obstacleLayer = SKNode()
     private let giftLayer = SKNode()
     private let enemyLayer = SKNode()
@@ -375,6 +379,8 @@ public final class FlybyNighterScene: SKScene {
         obstacleNodes.clear()
         projectileNodes.clear()
         feedbackLayer.clear()
+        guardLabel.removeAllActions()
+        guardLabel.alpha = 0
         worldLayer.removeAction(forKey: "cameraImpulse")
         worldLayer.position = .zero
     }
@@ -405,6 +411,26 @@ public final class FlybyNighterScene: SKScene {
         wardenLane.zPosition = 2
         worldLayer.addChild(wardenLane)
         worldLayer.addChild(wardenCore)
+        flightCueLayer.zPosition = 5
+        worldLayer.addChild(flightCueLayer)
+        let arrow = CGMutablePath()
+        arrow.move(to: CGPoint(x: -11, y: -10))
+        arrow.addLine(to: CGPoint(x: 3, y: 0))
+        arrow.addLine(to: CGPoint(x: -11, y: 10))
+        arrow.move(to: CGPoint(x: 0, y: -10))
+        arrow.addLine(to: CGPoint(x: 14, y: 0))
+        arrow.addLine(to: CGPoint(x: 0, y: 10))
+        flightDirectionNode.path = arrow
+        flightDirectionNode.strokeColor = ArcadeColor.friendly.color
+        flightDirectionNode.lineWidth = 2.5
+        flightDirectionNode.zPosition = 5
+        worldLayer.addChild(flightDirectionNode)
+        guardLabel.text = "DEFLECTED"
+        guardLabel.fontSize = 11
+        guardLabel.fontColor = ArcadeColor.warning.color
+        guardLabel.alpha = 0
+        guardLabel.zPosition = 18
+        worldLayer.addChild(guardLabel)
         terrainMaterialLayer.zPosition = 4.55
         terrainMaterialLayer.alpha = 0.88
         worldLayer.addChild(terrainMaterialLayer)
@@ -647,6 +673,11 @@ public final class FlybyNighterScene: SKScene {
             // Feedback is asynchronous presentation only; the first input
             // and simulation tick are never gated on a launch animation.
             flashOverlay(color: ArcadeColor.friendly.color, alpha: 0.08, duration: 0.24)
+        case .enemyGuarded:
+            guardLabel.position = CGPoint(x: CGFloat(game.state.player.position.x), y: CGFloat(game.state.player.position.y + 31))
+            guardLabel.removeAllActions()
+            guardLabel.alpha = 1
+            guardLabel.run(.sequence([.wait(forDuration: 0.18), .fadeOut(withDuration: 0.22)]))
         case .enemyRemoved:
             // Defeat pulses are placed at the authoritative removed enemy position in update().
             break
@@ -763,6 +794,7 @@ public final class FlybyNighterScene: SKScene {
         renderCave()
         renderWorldTerrain()
         renderRelayWarden()
+        renderExpansionCues()
         renderHUD()
         renderPlayer()
         worldLayer.isHidden = game.state.runState == .title
@@ -871,7 +903,7 @@ public final class FlybyNighterScene: SKScene {
         worldSolidLayer.position = CGPoint(x: CGFloat(-frame.origin.x), y: CGFloat(-frame.origin.y))
         var translation = CGAffineTransform(translationX: worldSolidLayer.position.x, y: worldSolidLayer.position.y)
         if let mask = worldTerrainMask?.copy(using: &translation) {
-            terrainMaterialLayer.render(material: .basaltRelay, width: flightSpace.width, height: flightSpace.height,
+            terrainMaterialLayer.render(material: TerrainMaterial(route: selectedRouteID), width: flightSpace.width, height: flightSpace.height,
                                         progress: frame.origin.x, verticalProgress: frame.origin.y, path: mask)
         }
     }
@@ -883,14 +915,62 @@ public final class FlybyNighterScene: SKScene {
             return
         }
         wardenCore.isHidden = false
+        let arena = game.config.relayArenaStyle
+        let lane = arena.lane(warden.lane)
+        wardenCore.position = Self.cgPoint(arena.core)
+        let width = CGFloat(lane.box.halfWidth), height = CGFloat(lane.box.halfHeight)
+        wardenLane.path = CGPath(rect: CGRect(x: -width, y: -height, width: width * 2, height: height * 2), transform: nil)
         wardenCore.fillColor = ArcadeColor.structure.color
         wardenCore.strokeColor = (warden.phase == .vulnerable ? ArcadeColor.reward : ArcadeColor.hostile).color
         wardenCore.lineWidth = warden.phase == .vulnerable ? 5 : 2
         wardenLane.isHidden = warden.phase != .warning && warden.phase != .pulse
-        wardenLane.position = Self.cgPoint(RelayWardenArena.laneCenter(warden.lane))
+        wardenLane.position = Self.cgPoint(lane.center)
         wardenLane.strokeColor = ArcadeColor.hostile.color
         wardenLane.fillColor = warden.phase == .pulse ? ArcadeColor.hostile.color : .clear
         wardenLane.alpha = warden.phase == .pulse ? 0.75 : 0.5
+    }
+
+    private func renderExpansionCues() {
+        let cues = game.state.runState == .playing ? game.flightThreatCues : []
+        let liveIDs = Set(cues.map(\.id))
+        for id in Array(flightCueNodes.keys) where !liveIDs.contains(id) {
+            flightCueNodes.removeValue(forKey: id)?.removeFromParent()
+        }
+        for cue in cues {
+            let node = flightCueNodes[cue.id] ?? SKShapeNode()
+            if node.parent == nil {
+                flightCueNodes[cue.id] = node
+                flightCueLayer.addChild(node)
+            }
+            let path = CGMutablePath()
+            let start = Self.cgPoint(cue.from), end = Self.cgPoint(cue.to)
+            path.move(to: start)
+            path.addLine(to: end)
+            if cue.kind == .sluiceBloom {
+                let side = CGPoint(x: (end.y - start.y) * 0.39, y: (start.x - end.x) * 0.39)
+                for sign in [-1.0, 1.0] as [CGFloat] {
+                    path.move(to: start)
+                    path.addLine(to: CGPoint(x: end.x + sign * side.x, y: end.y + sign * side.y))
+                }
+            }
+            let solid = cue.energized && cue.kind != .railWisp
+            node.path = solid ? path : path.copy(dashingWithPhase: 0, lengths: [6, 5])
+            node.strokeColor = (solid ? ArcadeColor.hostile : ArcadeColor.warning).color
+            node.lineWidth = solid ? (cue.kind == .spindleLink ? 8 : 4) : 2
+        }
+
+        flightDirectionNode.isHidden = true
+        if RouteID.flightExpansion.contains(selectedRouteID), game.state.runState == .playing,
+           let path = game.config.routePath,
+           let current = path.frame(at: game.state.routeProgress),
+           let ahead = path.frame(at: min(path.length, game.state.routeProgress + 106)),
+           game.relayWarden == nil || game.relayWarden?.phase == .defeated {
+            let start = game.config.initialPlayerPosition
+            flightDirectionNode.position = CGPoint(x: CGFloat(start.x + ahead.origin.x - current.origin.x),
+                                                  y: CGFloat(start.y + ahead.origin.y - current.origin.y))
+            flightDirectionNode.zRotation = CGFloat(atan2(ahead.tangent.y, ahead.tangent.x))
+            flightDirectionNode.isHidden = false
+        }
     }
 
     private func renderHUD() {
@@ -994,6 +1074,11 @@ public final class FlybyNighterScene: SKScene {
         case .neonRift: description = "Into the industrial spine"
         case .glassTide: description = "Through fractured glass structures"
         case .emberRelay: description = "Up through the geothermal relay"
+        case .signalQuarry: description = "Cut stone • Cross-shaft sweeps"
+        case .floodlockBasin: description = "Pump shafts • Switch sides before the fan"
+        case .copperSwitchback: description = "Reverse the gallery • Flank the guard"
+        case .prismFoundry: description = "Split channels • Break the link"
+        case .nightglassCrown: description = "A two-axis finale • Find the opening"
         }
         return "\(description)\nBest (\(scoreWidthLabel)): \(selectedRouteBestScore)" + (legacy > 0 ? "  •  Legacy: \(legacy)" : "") + "\n\(playtestGuide.releaseIdentity.version)  /  \(playtestGuide.releaseIdentity.build)"
     }
@@ -1008,6 +1093,20 @@ public final class FlybyNighterScene: SKScene {
             node.position = Self.cgPoint(enemy.position)
             let relayWarning = enemy.relayRole != nil && enemy.fireInterval != nil && enemy.fireCooldownRemaining <= 0.55
             node.childNode(withName: "warning")?.isHidden = !(enemy.isTelegraphing || relayWarning)
+            if let threat = enemy.flightThreat, node.childNode(withName: "signature") == nil {
+                let glyph = SKLabelNode(fontNamed: "Menlo-Bold")
+                switch threat.kind {
+                case .railWisp: glyph.text = "≫"
+                case .sluiceBloom: glyph.text = "✳"
+                case .mirrorKite: glyph.text = "◇"
+                case .spindleLink, .spindleAnchor: glyph.text = "⊙"
+                }
+                glyph.name = "signature"
+                glyph.fontColor = ArcadeColor.warning.color
+                glyph.fontSize = 19
+                glyph.position.y = 20
+                node.addChild(glyph)
+            }
             if enemy.relayRole == .screenCarrier {
                 let shield: SKShapeNode
                 if let existing = node.childNode(withName: "relayShield") as? SKShapeNode {
