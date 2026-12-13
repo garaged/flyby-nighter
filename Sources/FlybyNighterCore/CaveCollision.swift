@@ -69,7 +69,7 @@ public extension CaveProfile {
         return best
     }
 
-    private static func contactFraction(from s: Vector2, to e: Vector2, radius r: Double,
+    static func contactFraction(from s: Vector2, to e: Vector2, radius r: Double,
                                         a: Vector2, b: Vector2) -> Double? {
         let dx = b.x - a.x, dy = b.y - a.y
         let length = hypot(dx, dy)

@@ -3,10 +3,14 @@ import FlybyNighterCore
 
 /// Material identity is independent of collision and hazard state.
 enum TerrainMaterial: CaseIterable, Hashable {
-    case armoredDepot, crystalRock
+    case armoredDepot, crystalRock, basaltRelay
 
     init(route: RouteID) {
-        self = route == .neonRift ? .armoredDepot : .crystalRock
+        switch route {
+        case .neonRift: self = .armoredDepot
+        case .glassTide: self = .crystalRock
+        case .emberRelay: self = .basaltRelay
+        }
     }
 
     static let tileSize = 256.0
@@ -105,6 +109,16 @@ enum TerrainTextureAtlas {
                     }
                 }
             }
+        case .basaltRelay:
+            fill(CGRect(x: 0, y: 0, width: size, height: size), color(0.18, 0.15, 0.16))
+            for row in 0..<8 {
+                let y = CGFloat(row * 32)
+                let tint = CGFloat(row % 3) * 0.025
+                fill(CGRect(x: 0, y: y + 3, width: CGFloat(size), height: 26), color(0.23 + tint, 0.18 + tint, 0.16 + tint))
+                line([CGPoint(x: 0, y: y + 4), CGPoint(x: 88, y: y + 12),
+                      CGPoint(x: 168, y: y + 3), CGPoint(x: CGFloat(size), y: y + 4)],
+                     color(0.45, 0.27, 0.15), 1.5)
+            }
         case .crystalRock:
             fill(CGRect(x: 0, y: 0, width: size, height: size), color(0.20, 0.22, 0.32))
             // A periodic irregular triangulation: shared vertices wrap at
@@ -173,9 +187,9 @@ final class TerrainMaterialLayer: SKCropNode {
     }
 
     func render(material: TerrainMaterial, width: Double, height: Double,
-                progress: Double, path: CGPath) {
+                progress: Double, verticalProgress: Double? = nil, path: CGPath) {
         let nextColumns = TerrainMaterial.columns(width: width)
-        let nextRows = TerrainMaterial.rows(height: height)
+        let nextRows = TerrainMaterial.rows(height: height + (verticalProgress == nil ? 0 : TerrainMaterial.tileSize))
         guard nextColumns > 0, nextRows > 0,
               let texture = TerrainTextureAtlas.texture(for: material) else { clearMask(); return }
         let side = CGFloat(TerrainMaterial.tileSize)
@@ -193,9 +207,10 @@ final class TerrainMaterialLayer: SKCropNode {
             }
         }
         let phase = CGFloat(TerrainMaterial.phase(progress: progress))
+        let verticalPhase = CGFloat(TerrainMaterial.phase(progress: verticalProgress ?? 0))
         for (index, tile) in tiles.enumerated() {
             tile.position = CGPoint(x: CGFloat(index % columns) * side - phase,
-                                    y: CGFloat(index / columns) * side)
+                                    y: CGFloat(index / columns) * side - verticalPhase)
         }
         terrainMask.path = path
         isHidden = false

@@ -20,10 +20,11 @@ public struct ArcadeMusic: Equatable, Sendable {
     public static func score(for bed: AmbientBed) -> ArcadeMusic {
         let title = bed == .title
         let result = bed == .result
+        let ember = bed == .emberRelay
         let glass = bed == .glassTide
-        let bpm = title ? 120 : (result ? 90 : (glass ? 100 : 112))
+        let bpm = title ? 120 : (result ? 90 : (glass ? 100 : (ember ? 106 : 112)))
         let roots = title ? [45, 41, 48, 43, 45, 41, 43, 40] :
-            (glass ? [50, 46, 53, 48] : (result ? [45, 41, 43, 45] : [45, 45, 41, 43]))
+            (glass ? [50, 46, 53, 48] : (result ? [45, 41, 43, 45] : (ember ? [52, 48, 45, 47] : [45, 45, 41, 43])))
         var notes: [Note] = []
         func add(_ start: Int, _ length: Int, _ pitch: Int, _ voice: Voice, _ gain: Double) {
             notes.append(Note(start: start, length: length, pitch: pitch, voice: voice, gain: gain))
@@ -35,7 +36,7 @@ public struct ArcadeMusic: Equatable, Sendable {
                       [67, 71, 74, 79, 74, 71], [64, 68, 71, 76, 71, 68]]
         for (bar, root) in roots.enumerated() {
             let base = bar * 16
-            let minor = [45, 50].contains(root)
+            let minor = [45, 50, 52].contains(root)
             let intervals = [0, minor ? 3 : 4, 7]
             let chordGain = title ? 0.16 : (glass ? 0.18 : 0.10)
             for interval in intervals {

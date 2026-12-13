@@ -1,0 +1,15 @@
+# SPEC-0056 — Multidirectional route, world and camera contract
+
+Status: Accepted — owner approved M11-C detailed scope on 2026-12-08
+Milestone: M11-C
+Intent: EXP-01–05, EXP-07. Proposal and alternatives: [M11-C milestone](../milestones/M11C-content-expansion.md).
+
+- R1: A deterministic 2D world owns entity and terrain positions. Route progress is an independent monotonically increasing path parameter; it schedules content and completion without redefining world axes. Validate finite, ordered segments and bounded resources. A local tangent/normal frame supports authoring but cannot be treated as global collision space at bends.
+- R2: Support right, left, ascent, descent and diagonal path sampling and continuous authored transitions in one simulation. Camera center follows the authored path without jumps; camera orientation is independently represented, initially world-upright. Continuous interpolation must preserve fixed-tick entity, shot and collision state. Reject unsupported ambiguous/self-intersecting terrain and unsafe seams.
+- R3: Implement invertible world/view and local/world conversions with explicit point/vector distinction; reject invalid/nonfinite geometry and dimensions. Movement and aim/fire remain screen-relative through the inverse camera mapping. Fired projectiles retain their world direction on a subsequent turn. Clear or safely remap transient input on resize, focus loss and interruptions.
+- R4: Solid terrain is authoritative and shared by drawing, swept ship collision and projectile occlusion, including joins; no invisible solids or decorative solids. Validate sufficient clearance and use actual movement/tick constraints to prove navigability, rather than assuming each individual section implies a traversable route.
+- R5: Spawn scheduling, warning visibility, enemy escape and projectile culling use route progress and current camera bounds with conservative margins; active world entities are neither teleported nor removed while visible/reachable. Deterministically bound active state. Across changes to view size, preserve existing immediate expansion and safe deferred narrowing contract.
+- R6: New route transition and combat layouts give visible, reachable safe responses on supported portrait and landscape spaces, including after a hit under existing recovery rules. No new required input gesture at a direction change.
+- R7: Existing Neon Rift and Glass Tide gameplay, route selection, legacy score keys, fixed/adaptive score isolation, audio/lifecycle and full-route witnesses remain intact. New content uses separate versioned score keys. No changes to historic records. A material incompatibility requires owner review.
+
+Acceptance evidence: transformation and inverse properties, synthetic direction and transition tests, deterministic replay, terrain/occlusion tests, safe spawn/culling and resize integration, old-route witnesses and full-route new-content witnesses, score persistence, exact-head CI/Mobile CI and physical-device readability and fairness matrix. See milestone for dependencies, risks and evidence detail.

@@ -6,8 +6,8 @@ final class PlaytestGuideTests: XCTestCase {
     func testGuideCoversRouteSelectionAcrossPlatforms() {
         let guide = PlaytestGuide.current
 
-        XCTAssertTrue(guide.routeSelection.contains("ROUTE 1/2"))
-        XCTAssertTrue(guide.routeSelection.contains("ROUTE 2/2"))
+        XCTAssertTrue(guide.routeSelection.contains("arrows"))
+        XCTAssertTrue(guide.routeSelection.contains("side taps"))
         XCTAssertTrue(guide.routeSelection.contains("macOS"))
         XCTAssertTrue(guide.routeSelection.contains("iPhone/iPad"))
     }

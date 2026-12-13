@@ -12,10 +12,13 @@ final class RouteSelectionStateTests: XCTestCase {
         XCTAssertEqual(state.selectedRouteID, .glassTide)
 
         state.selectNext()
+        XCTAssertEqual(state.selectedRouteID, .emberRelay)
+
+        state.selectNext()
         XCTAssertEqual(state.selectedRouteID, .neonRift)
 
         state.selectPrevious()
-        XCTAssertEqual(state.selectedRouteID, .glassTide)
+        XCTAssertEqual(state.selectedRouteID, .emberRelay)
     }
 
     func testSelectedRouteProvidesItsOwnGameConfiguration() {
@@ -25,7 +28,7 @@ final class RouteSelectionStateTests: XCTestCase {
         state.selectNext()
         let glassConfig = state.selectedRoute.config
 
-        XCTAssertEqual(state.selectedRoute.displayName, "ROUTE 2/2 — The Glass Tide")
+        XCTAssertEqual(state.selectedRoute.displayName, "ROUTE 2/3 — The Glass Tide")
         XCTAssertTrue(state.selectedRoute.summary.contains("Glass Shear"))
         XCTAssertNotEqual(glassConfig.routeLength, neonConfig.routeLength)
         let legacyIDs = Set(GameContent.glassTide.enemies.map(\.id))
@@ -36,7 +39,7 @@ final class RouteSelectionStateTests: XCTestCase {
     func testNeonRiftSummaryExplainsHowToSelectGlassTide() {
         let state = RouteSelectionState(selectedRouteID: .neonRift)
 
-        XCTAssertTrue(state.selectedRoute.displayName.contains("ROUTE 1/2"))
+        XCTAssertTrue(state.selectedRoute.displayName.contains("ROUTE 1/3"))
         XCTAssertTrue(state.selectedRoute.summary.contains("Right Arrow"))
         XCTAssertTrue(state.selectedRoute.summary.contains("Glass Tide"))
     }

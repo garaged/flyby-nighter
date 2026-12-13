@@ -1,6 +1,6 @@
 # M11 navigation and audiovisual acceptance
 
-Status: implementation candidate; final exact-head CI and physical-device acceptance required. No manual results are claimed. SPEC-0054 remains Proposed.
+Status: M11 foundation qualitatively accepted and merged; final-candidate CI passed. Individual physical-device results were not supplied for every criterion. Historical candidate instructions and observations remain below. SPEC-0054 remains Proposed.
 
 ## Decisions and traceability
 
@@ -75,3 +75,8 @@ Candidate `473729f7d0818cfa0c94cd8bf53450ac1cc89908`: CI 47357221610 and Mobile 
 Music: source-controlled original note-level composition and local synthesis, replacing the production drone beds with four differentiated loops; preserve session negotiation, crossfade, mixer, mute and interruptions. Automated score and PCM tests plus physical listening acceptance required.
 
 Material refinement: Neon Rift armored storage plating/vents/rivets, Glass Tide faceted crystalline rock/fracture seams. Procedural atlas cached per material; world-aligned retained tiles clipped to authoritative solid paths, static obstacles use material texture, active pulse gates retain existing semantic warnings. Tests cover tile coverage, retention, cache identity and obstacle/gate distinction; device visual/performance acceptance required.
+
+
+## M11 foundation closure — subsequent owner acceptance
+
+The owner reported that the new music and textures were a significant improvement, accepted the M11 foundation qualitatively and authorized merge. PR #11 merged at `a22ce8006f4470a07411bf2495036de116819fbd`; final candidate `a092514b27c2138045ffe60d41068319eda4a96e` passed CI 47362434123 and Mobile CI 47362433482. The earlier matrix and dated observations above remain historical records: device/OS and a per-row physical-device transcript for the final candidate were not supplied, so they are not retroactively marked PASS. This closure records qualitative owner acceptance, not individually verified physical results. SPEC-0054 remains Proposed for M11-C. No version bump or public distribution is implied.

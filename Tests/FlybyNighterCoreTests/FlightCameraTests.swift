@@ -18,6 +18,20 @@ final class FlightCameraTests: XCTestCase {
         }
     }
 
+    func testVectorsRoundTripWithoutTranslation() throws {
+        let camera = try XCTUnwrap(FlightCamera(worldOrigin: Vector2(x: 450, y: -70),
+            worldSize: Vector2(x: 400, y: 600), viewSize: Vector2(x: 800, y: 600)))
+        let movement = Vector2(x: 12, y: -7)
+        let world = camera.worldVector(for: movement)
+        let restored = camera.viewVector(for: world)
+        XCTAssertEqual(restored.x, movement.x, accuracy: 1e-9)
+        XCTAssertEqual(restored.y, movement.y, accuracy: 1e-9)
+        let origin = camera.worldPoint(for: Vector2(x: 300, y: 200))
+        let moved = camera.worldPoint(for: Vector2(x: 312, y: 193))
+        XCTAssertEqual(moved.x - origin.x, world.x, accuracy: 1e-9)
+        XCTAssertEqual(moved.y - origin.y, world.y, accuracy: 1e-9)
+    }
+
     func testLetterboxAndInvalidDimensions() throws {
         let camera = try XCTUnwrap(FlightCamera(worldOrigin: Vector2(),
             worldSize: Vector2(x: 400, y: 600), viewSize: Vector2(x: 800, y: 600)))
