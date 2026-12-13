@@ -2,16 +2,29 @@ import XCTest
 @testable import FlybyNighterCore
 
 final class EmberRelayTraversalTests: XCTestCase {
-    func testSelectableRouteReachesChamberDefeatsWardenAndExits() {
+    func testSelectableRouteReplaysChamberDefeatAndExit() {
         let config = M11Routes.configuration(for: .emberRelay, flightSpace: .compact)
+        let tick = 1.0 / 60
         var game = FlybyNighterGame(config: config)
         _ = game.startRun()
+        var inputs: [GameInput] = []
         for _ in 0..<6_500 where game.state.runState == .playing {
-            let firing = game.relayWarden != nil
-            _ = game.update(deltaTime: 1.0 / 60, input: GameInput(isFiring: firing))
+            let input = GameInput(isFiring: game.relayWarden != nil)
+            inputs.append(input)
+            _ = game.update(deltaTime: tick, input: input)
         }
         XCTAssertEqual(game.relayWarden?.phase, .defeated)
         XCTAssertEqual(game.state.runState, .completed)
+        XCTAssertGreaterThan(game.state.player.hp, 0)
+        XCTAssertEqual(game.state.score, game.state.scoreBreakdown.total)
+
+        var replay = FlybyNighterGame(config: config)
+        _ = replay.startRun()
+        for input in inputs { _ = replay.update(deltaTime: tick, input: input) }
+        XCTAssertEqual(replay.state, game.state)
+        XCTAssertEqual(replay.relayWarden?.phase, .defeated)
+        _ = replay.restartRun()
+        XCTAssertEqual(replay.state, GameState.freshRun(config: config))
     }
 
     func testCompactAndWideRunsCanNavigateBothShaftLanes() {
