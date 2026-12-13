@@ -2,8 +2,12 @@ import XCTest
 @testable import FlybyNighterCore
 
 final class M9RouteExperienceTests: XCTestCase {
-    func testAuthoredRouteContentAndEncounterBoundaries() {
-        for route in RouteCatalog.all {
+    // The M9 encounter grammar belongs to the original authored routes.
+    // World-path routes have separate production-path completion witnesses.
+    private let legacyRoutes = [RouteID.neonRift.definition, RouteID.glassTide.definition]
+
+    func testLegacyRouteContentAndEncounterBoundaries() {
+        for route in legacyRoutes {
             let c = route.config
             let duration = c.routeLength / c.routeSpeed
             XCTAssertGreaterThanOrEqual(duration, 60)
@@ -21,8 +25,8 @@ final class M9RouteExperienceTests: XCTestCase {
 
     /// Searches a small deterministic set of movement strategies, then replays
     /// a successful input sequence exactly. No content, health or rules are altered.
-    func testEachAuthoredRouteHasARepeatableCompletionWitness() throws {
-        for route in RouteCatalog.all {
+    func testEachLegacyRouteHasARepeatableCompletionWitness() throws {
+        for route in legacyRoutes {
             let c = route.config
             let tick = FixedStepDriver.tick
             let limit = Int(ceil(c.routeLength / c.routeSpeed / tick)) + 120
