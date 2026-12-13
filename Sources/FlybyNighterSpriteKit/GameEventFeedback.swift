@@ -6,6 +6,7 @@ public enum VisualFeedbackCue: Equatable, Sendable {
     case poweredShot(PowerKind)
     case runStarted
     case enemyRemoved
+    case enemyGuarded
     case playerDamaged
     case giftCollected(GiftKind)
     case shieldUsed
@@ -32,6 +33,8 @@ enum GameEventFeedbackMapper {
             return GameEventFeedback(audioCue: .launch, visualCue: .runStarted)
         case .enemyRemoved:
             return GameEventFeedback(audioCue: .enemyRemoved, visualCue: .enemyRemoved)
+        case .enemyGuarded:
+            return GameEventFeedback(audioCue: .shieldUsed, visualCue: .enemyGuarded)
         case .playerDamaged:
             return GameEventFeedback(audioCue: .playerDamaged, visualCue: .playerDamaged)
         case .giftCollected(let kind):

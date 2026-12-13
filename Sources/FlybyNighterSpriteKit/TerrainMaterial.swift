@@ -4,12 +4,18 @@ import FlybyNighterCore
 /// Material identity is independent of collision and hazard state.
 enum TerrainMaterial: CaseIterable, Hashable {
     case armoredDepot, crystalRock, basaltRelay
+    case quarryStone, basinSteel, copperBusbar, kilnCeramic, nightglass
 
     init(route: RouteID) {
         switch route {
         case .neonRift: self = .armoredDepot
         case .glassTide: self = .crystalRock
         case .emberRelay: self = .basaltRelay
+        case .signalQuarry: self = .quarryStone
+        case .floodlockBasin: self = .basinSteel
+        case .copperSwitchback: self = .copperBusbar
+        case .prismFoundry: self = .kilnCeramic
+        case .nightglassCrown: self = .nightglass
         }
     }
 
@@ -118,6 +124,43 @@ enum TerrainTextureAtlas {
                 line([CGPoint(x: 0, y: y + 4), CGPoint(x: 88, y: y + 12),
                       CGPoint(x: 168, y: y + 3), CGPoint(x: CGFloat(size), y: y + 4)],
                      color(0.45, 0.27, 0.15), 1.5)
+            }
+        case .quarryStone, .basinSteel, .copperBusbar, .kilnCeramic, .nightglass:
+            let base: (CGFloat, CGFloat, CGFloat)
+            let seam: (CGFloat, CGFloat, CGFloat)
+            switch material {
+            case .quarryStone: base = (0.27,0.25,0.22); seam = (0.43,0.40,0.31)
+            case .basinSteel: base = (0.10,0.24,0.25); seam = (0.24,0.40,0.37)
+            case .copperBusbar: base = (0.29,0.17,0.12); seam = (0.49,0.30,0.18)
+            case .kilnCeramic: base = (0.27,0.23,0.29); seam = (0.42,0.36,0.45)
+            default: base = (0.13,0.16,0.27); seam = (0.30,0.34,0.49)
+            }
+            fill(CGRect(x: 0, y: 0, width: size, height: size), color(base.0, base.1, base.2))
+            let join = color(seam.0, seam.1, seam.2)
+            for row in 0..<8 {
+                let y = CGFloat(row * 32)
+                for col in 0..<4 {
+                    let x = CGFloat(col * 64)
+                    switch material {
+                    case .quarryStone:
+                        let cut = CGFloat((col * 13 + row * 7) % 18)
+                        line([CGPoint(x: x,y: y+1),CGPoint(x: x+34,y: y+cut+3),CGPoint(x: x+64,y: y+1)],join)
+                    case .basinSteel:
+                        fill(CGRect(x: x+4,y: y+3,width: 56,height: 2),join)
+                        for bolt in [x+8,x+56] { fill(CGRect(x: bolt,y: y+23,width: 2,height: 2),join) }
+                    case .copperBusbar:
+                        for rib in 0..<3 {
+                            fill(CGRect(x: x+8+CGFloat(rib)*15,y: y+4,width: 4,height: 24),join)
+                        }
+                    case .kilnCeramic:
+                        for inset in [CGFloat(0),6] {
+                            line([CGPoint(x:x+inset,y:y+14),CGPoint(x:x+16+inset,y:y+26),CGPoint(x:x+43+inset,y:y+14)],join)
+                        }
+                    default:
+                        line([CGPoint(x:x+4,y:y+4),CGPoint(x:x+26,y:y+28),CGPoint(x:x+55,y:y+7)],join)
+                        fill(CGRect(x:x+30,y:y+18,width: 2,height: 2),join)
+                    }
+                }
             }
         case .crystalRock:
             fill(CGRect(x: 0, y: 0, width: size, height: size), color(0.20, 0.22, 0.32))

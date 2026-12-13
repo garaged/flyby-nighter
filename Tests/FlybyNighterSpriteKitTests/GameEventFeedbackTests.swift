@@ -1,8 +1,15 @@
+#if canImport(SpriteKit)
 import XCTest
 import FlybyNighterCore
 @testable import FlybyNighterSpriteKit
 
 final class GameEventFeedbackTests: XCTestCase {
+    func testGuardedHitHasAudibleAndVisualFeedback() {
+        let feedback = GameEventFeedbackMapper.feedback(for: .enemyGuarded)
+        XCTAssertEqual(feedback?.audioCue, .shieldUsed)
+        XCTAssertEqual(feedback?.visualCue, .enemyGuarded)
+    }
+
     func testMajorGameplayEventsMapToExpectedAudioAndVisualCues() {
         XCTAssertEqual(
             GameEventFeedbackMapper.feedback(for: .playerFired(projectileCount: 1)),
@@ -67,3 +74,5 @@ final class GameEventFeedbackTests: XCTestCase {
         XCTAssertNil(GameEventFeedbackMapper.feedback(for: .damageIgnored))
     }
 }
+
+#endif

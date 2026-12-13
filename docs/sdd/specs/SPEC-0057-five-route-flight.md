@@ -1,6 +1,6 @@
 # SPEC-0057: Five-route multidirectional flight progression
 
-Status: Proposed
+Status: Validation Pending (scope approved 2026-12-13)
 Milestone: M11-D
 Intent: EXP-01–05, EXP-07. [Player walkthrough and enemy contracts](../milestones/M11D-five-route-flight.md).
 Dependency: SPEC-0056 world, terrain, viewport and input contract, with M11-C compatibility evidence.

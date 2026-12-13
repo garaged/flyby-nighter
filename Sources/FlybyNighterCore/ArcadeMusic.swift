@@ -22,9 +22,20 @@ public struct ArcadeMusic: Equatable, Sendable {
         let result = bed == .result
         let ember = bed == .emberRelay
         let glass = bed == .glassTide
-        let bpm = title ? 120 : (result ? 90 : (glass ? 100 : (ember ? 106 : 112)))
-        let roots = title ? [45, 41, 48, 43, 45, 41, 43, 40] :
+        let expansion: (tempo: Int, roots: [Int])?
+        switch bed {
+        case .signalQuarry: expansion = (103, [48, 43, 46, 43])
+        case .floodlockBasin: expansion = (96, [50, 48, 45, 43])
+        case .copperSwitchback: expansion = (110, [45, 48, 50, 47])
+        case .prismFoundry: expansion = (116, [52, 50, 48, 45])
+        case .nightglassCrown: expansion = (108, [47, 43, 45, 42])
+        default: expansion = nil
+        }
+        let defaultBPM = title ? 120 : (result ? 90 : (glass ? 100 : (ember ? 106 : 112)))
+        let defaultRoots = title ? [45, 41, 48, 43, 45, 41, 43, 40] :
             (glass ? [50, 46, 53, 48] : (result ? [45, 41, 43, 45] : (ember ? [52, 48, 45, 47] : [45, 45, 41, 43])))
+        let bpm = expansion?.tempo ?? defaultBPM
+        let roots = expansion?.roots ?? defaultRoots
         var notes: [Note] = []
         func add(_ start: Int, _ length: Int, _ pitch: Int, _ voice: Voice, _ gain: Double) {
             notes.append(Note(start: start, length: length, pitch: pitch, voice: voice, gain: gain))

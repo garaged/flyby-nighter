@@ -64,6 +64,6 @@ The owner qualitatively accepted the M11 navigation and audiovisual foundation a
 
 [M11-C](milestones/M11C-content-expansion.md) proposes one original multidirectional route and one boss, after a shared deterministic world/path foundation. The owner approved the route, boss mechanics and SPEC-0054/0056 detailed scope on 2026-12-08; implementation is authorized. M12 follows the accepted content scope; M14 retains final soundtrack production, M15 measured release profiling and M16 approved distribution. No automatic version bump.
 
-## M11-D proposal: five additional routes
+## M11-D: five additional routes
 
-[Five-route flight progression](milestones/M11D-five-route-flight.md) proposes five additional routes beyond the existing three, with new enemy behaviors and progressively combined multidirectional flight challenges. Detailed scope is Proposed; M11-C remains a separate acceptance gate. No release or version change.
+[Five-route flight progression](milestones/M11D-five-route-flight.md) proposes five additional routes beyond the existing three, with new enemy behaviors and progressively combined multidirectional flight challenges. Detailed scope was approved on 2026-12-13; M11-C remains a separate acceptance gate. No release or version change.

@@ -28,7 +28,7 @@ final class RouteBackdropNode: SKNode {
             layer.position.y = CGFloat(reducedMotion ? 0 : -verticalTravel * speed * 0.12)
         }
         let fraction = routeLength > 0 ? min(1, max(0, routeProgress / routeLength)) : 0
-        exit.isHidden = fraction < 0.9
+        exit.isHidden = fraction < 0.9 || RouteID.flightExpansion.contains(routeID)
         exit.alpha = CGFloat(min(0.65, max(0.12, (fraction - 0.9) * 5)))
     }
 

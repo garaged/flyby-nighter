@@ -12,7 +12,7 @@ final class FlightSpaceTests: XCTestCase {
     }
 
     func testExpandedFieldMovesActualBoundsAndSpawnCoordinates() {
-        for route in RouteCatalog.all {
+        for route in [RouteID.neonRift.definition, RouteID.glassTide.definition] {
             let base = route.config
             XCTAssertEqual(FlightSpace.compact.configuration(from: base), base)
             for space in FlightSpace.allCases {
@@ -35,6 +35,20 @@ final class FlightSpaceTests: XCTestCase {
                     XCTAssertEqual(b.position.x, a.position.x + extra)
                     XCTAssertEqual(b.collisionBox, a.collisionBox)
                 }
+            }
+        }
+    }
+
+    func testProductionWorldPathsUseFixedSpawnCoordinatesAtEveryWidth() {
+        for id in [RouteID.emberRelay] + RouteID.flightExpansion {
+            let compact = M11Routes.configuration(for: id, flightSpace: .compact)
+            for space in FlightSpace.allCases {
+                let config = M11Routes.configuration(for: id, flightSpace: space)
+                XCTAssertEqual(config.routePath, compact.routePath)
+                XCTAssertEqual(config.worldTerrain, compact.worldTerrain)
+                XCTAssertEqual(config.initialContent, compact.initialContent)
+                XCTAssertEqual(config.initialPlayerPosition, compact.initialPlayerPosition)
+                XCTAssertEqual(config.playableBounds.maxX - compact.playableBounds.maxX, space.width - 400)
             }
         }
     }

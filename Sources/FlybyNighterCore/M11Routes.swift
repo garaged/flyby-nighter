@@ -6,6 +6,7 @@ public enum M11Routes {
     private static let maximumSlope = 0.65
 
     public static func configuration(for route: RouteID, flightSpace: FlightSpace) -> GameConfig {
+        if let expansion = ExpansionRoutes.configuration(for: route, flightSpace: flightSpace) { return expansion }
         guard let cave = profile(for: route) else {
             return EmberRelayTraversal.configuration(for: flightSpace, withWarden: true)
         }
@@ -58,7 +59,7 @@ public enum M11Routes {
         let points: [(Double, Double, Double)]
         let islands: [CaveIsland]
         switch route {
-        case .emberRelay:
+        case .emberRelay, .signalQuarry, .floodlockBasin, .copperSwitchback, .prismFoundry, .nightglassCrown:
             return nil
         case .neonRift:
             points = [
