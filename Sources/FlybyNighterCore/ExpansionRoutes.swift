@@ -15,7 +15,7 @@ enum ExpansionRoutes {
         let encounters: [Encounter]
         let islands: [WorldSolid]
 
-        func configuration(for space: FlightSpace) -> GameConfig {
+        func compactConfiguration() -> GameConfig {
             let ship = Vector2(x: 160, y: 300)
             let path = try! RoutePath(points: waypoints.map { Vector2(x: $0.x - ship.x, y: $0.y - ship.y) })
             var distance: [Double] = [0]
@@ -23,9 +23,8 @@ enum ExpansionRoutes {
                 distance.append(distance.last! + hypot(b.x - a.x, b.y - a.y))
             }
             var config = GameConfig(initialPlayerPosition: ship,
-                playableBounds: PlayableBounds(minX: 48, maxX: space.width - 80, minY: 48, maxY: 552),
+                playableBounds: PlayableBounds(minX: 48, maxX: 320, minY: 48, maxY: 552),
                 routeLength: path.length, routeSpeed: speed, initialContent: .empty)
-            config.flightSpace = space
             config.routePath = path
             config.worldTerrain = try! WorldTerrain(solids: ExpansionRoutes.walls(waypoints, halfWidths) + islands)
             if id == .nightglassCrown {
@@ -73,14 +72,22 @@ enum ExpansionRoutes {
         }
     }
 
+    private static let compactConfigurations = maps.mapValues { $0.compactConfiguration() }
+    private static let definitions = maps.mapValues { map in
+        RouteDefinition(id: map.id, displayName: map.id.numberedTitle(map.name), summary: map.summary,
+            segmentNames: map.segments, config: compactConfigurations[map.id]!)
+    }
+
     static func configuration(for id: RouteID, flightSpace: FlightSpace) -> GameConfig? {
-        maps[id]?.configuration(for: flightSpace)
+        guard var config = compactConfigurations[id] else { return nil }
+        config.flightSpace = flightSpace
+        config.playableBounds.maxX += flightSpace.width - FlightSpace.compact.width
+        return config
     }
 
     static func definition(for id: RouteID) -> RouteDefinition {
-        guard let map = maps[id] else { preconditionFailure("Missing expansion map for \(id)") }
-        return RouteDefinition(id: id, displayName: id.numberedTitle(map.name), summary: map.summary,
-            segmentNames: map.segments, config: map.configuration(for: .compact))
+        guard let definition = definitions[id] else { preconditionFailure("Missing expansion map for \(id)") }
+        return definition
     }
 
     // Both walls share their inner miter vertices with the next segment.

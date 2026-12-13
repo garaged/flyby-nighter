@@ -22,15 +22,15 @@ public enum RelayWardenArena {
 public enum RelayArenaStyle: Equatable, Sendable {
     case ember, crown
 
-    public var core: Vector2 { RelayWardenArena.core }
+    public var core: Vector2 { self == .crown ? Vector2(x: 270, y: 382) : RelayWardenArena.core }
     public var opensWithTwoPulses: Bool { self == .crown }
 
     public func lane(_ index: Int) -> (center: Vector2, box: CollisionBox) {
         if self == .crown && index == 1 {
-            return (Vector2(x: 124, y: 300), CollisionBox(halfWidth: 25, halfHeight: 156))
+            return (Vector2(x: 190, y: 300), CollisionBox(halfWidth: 25, halfHeight: 156))
         }
         if self == .crown {
-            return (Vector2(x: 164, y: 212), CollisionBox(halfWidth: 134, halfHeight: 24))
+            return (Vector2(x: 164, y: 382), CollisionBox(halfWidth: 134, halfHeight: 24))
         }
         return (RelayWardenArena.laneCenter(index),
                 CollisionBox(halfWidth: RelayWardenArena.laneHalfWidth,

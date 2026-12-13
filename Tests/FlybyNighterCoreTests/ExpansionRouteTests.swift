@@ -60,7 +60,9 @@ final class ExpansionRouteTests: XCTestCase {
                             }
                         }
                         if game.relayWarden != nil && game.relayWarden?.phase != .defeated {
-                            input = control(game, to: Vector2(x: 209, y: 300), fire: true)
+                            let firing = game.relayWarden?.phase == .vulnerable
+                            input = control(game, to: firing ? Vector2(x: 190, y: 382) : Vector2(x: 245, y: 300),
+                                            fire: firing)
                         } else {
                             input = control(game, to: clearPoint(game, path: path, terrain: terrain))
                         }
@@ -141,6 +143,13 @@ final class ExpansionRouteTests: XCTestCase {
         XCTAssertFalse(kite.blocks(Vector2(y: -2)))
         let arena = RelayArenaStyle.crown
         XCTAssertNotEqual(arena.lane(0).box, arena.lane(1).box)
+        let firingLane = Vector2(x: 190, y: arena.core.y)
+        let shelter = Vector2(x: 245, y: 300)
+        for index in 0...1 {
+            let pulse = arena.lane(index)
+            XCTAssertTrue(pulse.box.contains(circleCenter: firingLane, circleRadius: 14, boxCenter: pulse.center))
+            XCTAssertFalse(pulse.box.contains(circleCenter: shelter, circleRadius: 14, boxCenter: pulse.center))
+        }
         var loom = RelayWarden(health: 8, opensWithTwoPulses: true)
         XCTAssertEqual(loom.hit(), [.blocked])
         _ = loom.advance(RelayWarden.warningDuration + RelayWarden.pulseDuration + 0.001)

@@ -34,6 +34,26 @@ final class LocalHighScoreStoreTests: XCTestCase {
         XCTAssertEqual(store.bestScore(for: .glassTide), 1_650)
     }
 
+    func testExpansionRecordsAreIsolatedByRouteAndWidth() {
+        let compact = UserDefaultsHighScoreStore(userDefaults: userDefaults,
+            keyPrefix: "test.best-score", scoringVersion: FlightSpace.compact.scoringVersion)
+        let wide = UserDefaultsHighScoreStore(userDefaults: userDefaults,
+            keyPrefix: "test.best-score", scoringVersion: FlightSpace.wide.scoringVersion)
+        XCTAssertTrue(compact.record(score: 900, for: .emberRelay))
+        for (i, route) in RouteID.flightExpansion.enumerated() {
+            XCTAssertTrue(compact.record(score: 2_000 + i, for: route))
+            XCTAssertEqual(wide.bestScore(for: route), 0)
+            XCTAssertTrue(wide.record(score: 3_000 + i, for: route))
+        }
+        let reopened = UserDefaultsHighScoreStore(userDefaults: userDefaults,
+            keyPrefix: "test.best-score", scoringVersion: FlightSpace.compact.scoringVersion)
+        for (i, route) in RouteID.flightExpansion.enumerated() {
+            XCTAssertEqual(reopened.bestScore(for: route), 2_000 + i)
+            XCTAssertEqual(wide.bestScore(for: route), 3_000 + i)
+        }
+        XCTAssertEqual(reopened.bestScore(for: .emberRelay), 900)
+    }
+
     func testLowerOrEqualScoreDoesNotReplaceBest() {
         XCTAssertTrue(store.record(score: 1_400, for: .neonRift))
         XCTAssertFalse(store.record(score: 1_399, for: .neonRift))
